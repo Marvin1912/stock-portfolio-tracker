@@ -56,7 +56,6 @@ class Settings(BaseSettings):
     # Scheduler  (issue #21)
     # ------------------------------------------------------------------
     scheduler_timezone: str = "UTC"
-    monthly_report_cron: str = "0 8 1 * *"
 
     # ------------------------------------------------------------------
     # Stock data provider

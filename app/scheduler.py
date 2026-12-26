@@ -2,7 +2,7 @@
 
 Provides two scheduled jobs:
 - Daily price cache refresh at 07:00
-- Monthly report generation on the 1st of each month at 08:00
+- Daily FX rate refresh at 07:05
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ from app.config import Settings
 from app.models.stock import Stock
 from app.services.fx_service import load_fx_cache_from_db, refresh_fx_rates
 from app.services.price_service import refresh_price_cache
-from app.services.report_service import ReportService
 
 logger = logging.getLogger(__name__)
 
@@ -58,26 +57,6 @@ async def run_fx_cache_warmup(session_factory: async_sessionmaker[AsyncSession])
         await load_fx_cache_from_db(db)
 
 
-async def run_monthly_report(session_factory: async_sessionmaker[AsyncSession]) -> None:
-    """Generate the monthly report for the previous full calendar month.
-
-    Covers the previous full calendar month (1st to last day).
-    Logs a warning and returns early if there are no holdings.
-    """
-    async with session_factory() as db:
-        report_data = await ReportService().generate_monthly_report(db)
-
-    if report_data is None:
-        logger.warning("Monthly report: no holdings found, skipping.")
-        return
-
-    logger.info(
-        "Monthly report generated for %s: total_value_last=%s",
-        report_data.month_label,
-        report_data.total_value_last,
-    )
-
-
 def create_scheduler(
     settings: Settings,
     session_factory: async_sessionmaker[AsyncSession],
@@ -86,7 +65,6 @@ def create_scheduler(
 
     Schedule 1 — daily price cache refresh at 07:00.
     Schedule 2 — daily FX rate refresh at 07:05.
-    Schedule 3 — monthly report generation on the 1st of each month at 08:00.
 
     Args:
         settings: Application settings used for timezone configuration.
@@ -114,17 +92,6 @@ def create_scheduler(
         minute=5,
         args=[session_factory],
         id="refresh_fx_rates",
-        replace_existing=True,
-    )
-
-    scheduler.add_job(
-        run_monthly_report,
-        trigger="cron",
-        day=1,
-        hour=8,
-        minute=0,
-        args=[session_factory],
-        id="send_monthly_report",
         replace_existing=True,
     )
 

@@ -10,14 +10,32 @@ from decimal import Decimal
 
 from jinja2 import Environment, PackageLoader, select_autoescape
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.price_cache import PriceCache
+from app.models.report_read import ReportRead
 from app.models.stock import Stock
 from app.services.fx_service import to_eur
 from app.services.holdings_service import net_shares_as_of_date
 
 logger = logging.getLogger(__name__)
+
+# A month's report is ready on the 1st of the following month at this hour,
+# i.e. after the daily price refresh at 07:00.
+_REPORT_READY_HOUR = 8
+
+
+def latest_ready_month(now: datetime.datetime) -> tuple[int, int]:
+    """Return (year, month) of the newest report that is ready at *now*.
+
+    Args:
+        now: Current time in the scheduler's timezone.
+    """
+    last_day = now.date().replace(day=1) - datetime.timedelta(days=1)
+    if now.day == 1 and now.hour < _REPORT_READY_HOUR:
+        last_day = last_day.replace(day=1) - datetime.timedelta(days=1)
+    return last_day.year, last_day.month
 
 
 @dataclass
@@ -102,6 +120,16 @@ class ReportService:
         last_day = calendar.monthrange(year, month)[1]
         period_end = datetime.date(year, month, last_day)
         return await self._build_report(db, period_start, period_end)
+
+    async def is_read(self, db: AsyncSession, year: int, month: int) -> bool:
+        """Return whether the report of the given month was marked as read."""
+        return await db.get(ReportRead, (year, month)) is not None
+
+    async def mark_read(self, db: AsyncSession, year: int, month: int) -> None:
+        """Mark the report of the given month as read; repeated calls are no-ops."""
+        await db.execute(
+            insert(ReportRead).values(year=year, month=month).on_conflict_do_nothing()
+        )
 
     async def _build_report(
         self,

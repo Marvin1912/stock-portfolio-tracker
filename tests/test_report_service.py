@@ -8,7 +8,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.services.report_service import MonthlyReportData, ReportService, StockReportLine
+from app.services.report_service import (
+    MonthlyReportData,
+    ReportService,
+    StockReportLine,
+    latest_ready_month,
+)
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -352,3 +357,31 @@ def test_render_html_negative_delta_no_plus_sign() -> None:
 
     assert "€-100.00" in html or "-€100.00" in html or "-100.00" in html
     assert "+€-100.00" not in html
+
+
+# ---------------------------------------------------------------------------
+# latest_ready_month / read state
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("now", "expected"),
+    [
+        (datetime.datetime(2026, 12, 1, 7, 59), (2026, 10)),
+        (datetime.datetime(2026, 12, 1, 8, 0), (2026, 11)),
+        (datetime.datetime(2026, 12, 26, 3, 0), (2026, 11)),
+        (datetime.datetime(2027, 1, 1, 7, 59), (2026, 11)),
+        (datetime.datetime(2027, 1, 1, 8, 0), (2026, 12)),
+        (datetime.datetime(2027, 2, 1, 7, 59), (2026, 12)),
+    ],
+)
+def test_latest_ready_month(now: datetime.datetime, expected: tuple[int, int]) -> None:
+    assert latest_ready_month(now) == expected
+
+
+@pytest.mark.parametrize("stored", [True, False])
+async def test_is_read_reflects_stored_row(stored: bool) -> None:
+    db = AsyncMock()
+    db.get = AsyncMock(return_value=MagicMock() if stored else None)
+
+    assert await ReportService().is_read(db, 2026, 11) is stored

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import datetime
-from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -13,7 +11,6 @@ from app.scheduler import (
     create_scheduler,
     run_fx_cache_warmup,
     run_fx_rate_refresh,
-    run_monthly_report,
     run_price_cache_refresh,
 )
 
@@ -49,7 +46,7 @@ def _make_session_factory(tickers: list[str]) -> AsyncMock:
 # create_scheduler
 # ---------------------------------------------------------------------------
 
-def test_create_scheduler_registers_three_jobs() -> None:
+def test_create_scheduler_registers_refresh_jobs_only() -> None:
     settings = _make_settings()
     factory = MagicMock()
 
@@ -57,9 +54,7 @@ def test_create_scheduler_registers_three_jobs() -> None:
 
     jobs = scheduler.get_jobs()
     job_ids = {j.id for j in jobs}
-    assert "refresh_price_cache" in job_ids
-    assert "refresh_fx_rates" in job_ids
-    assert "send_monthly_report" in job_ids
+    assert job_ids == {"refresh_price_cache", "refresh_fx_rates"}
 
 
 def test_price_cache_job_scheduled_at_07_00() -> None:
@@ -70,17 +65,6 @@ def test_price_cache_job_scheduled_at_07_00() -> None:
     # Inspect CronTrigger repr to verify hour and minute fields.
     trigger_repr = str(job.trigger)
     assert "hour='7'" in trigger_repr
-    assert "minute='0'" in trigger_repr
-
-
-def test_monthly_report_job_scheduled_on_1st_at_08_00() -> None:
-    settings = _make_settings()
-    scheduler = create_scheduler(settings, MagicMock())
-
-    job = next(j for j in scheduler.get_jobs() if j.id == "send_monthly_report")
-    trigger_repr = str(job.trigger)
-    assert "day='1'" in trigger_repr
-    assert "hour='8'" in trigger_repr
     assert "minute='0'" in trigger_repr
 
 
@@ -154,55 +138,3 @@ def test_fx_rate_job_scheduled_at_07_05() -> None:
     trigger_repr = str(job.trigger)
     assert "hour='7'" in trigger_repr
     assert "minute='5'" in trigger_repr
-
-
-# ---------------------------------------------------------------------------
-# run_monthly_report
-# ---------------------------------------------------------------------------
-
-@pytest.mark.asyncio
-async def test_run_monthly_report_no_holdings_skips() -> None:
-    factory = MagicMock()
-    session = AsyncMock()
-    session.__aenter__ = AsyncMock(return_value=session)
-    session.__aexit__ = AsyncMock(return_value=False)
-    factory.return_value = session
-
-    with patch("app.scheduler.ReportService") as MockService:
-        instance = MockService.return_value
-        instance.generate_monthly_report = AsyncMock(return_value=None)
-
-        await run_monthly_report(factory)
-
-        instance.render_html = MagicMock()
-        instance.render_html.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_run_monthly_report_with_data_logs_result() -> None:
-    from app.services.report_service import MonthlyReportData
-
-    report_data = MonthlyReportData(
-        month_label="March 2026",
-        period_start=datetime.date(2026, 3, 1),
-        period_end=datetime.date(2026, 3, 31),
-        lines=[],
-        total_value_1st=Decimal("1000.00"),
-        total_value_last=Decimal("1100.00"),
-        total_delta_eur=Decimal("100.00"),
-        total_delta_pct=Decimal("10.00"),
-    )
-
-    factory = MagicMock()
-    session = AsyncMock()
-    session.__aenter__ = AsyncMock(return_value=session)
-    session.__aexit__ = AsyncMock(return_value=False)
-    factory.return_value = session
-
-    with patch("app.scheduler.ReportService") as MockService:
-        instance = MockService.return_value
-        instance.generate_monthly_report = AsyncMock(return_value=report_data)
-
-        await run_monthly_report(factory)
-
-        instance.generate_monthly_report.assert_called_once()
