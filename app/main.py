@@ -60,7 +60,7 @@ async def lifespan(application: FastAPI) -> AsyncGenerator[None, None]:
 
     scheduler = create_scheduler(settings, _sched_factory)
     scheduler.start()
-    logger.info("Scheduler started (price cache: daily 07:00, monthly report: 1st 08:00).")
+    logger.info("Scheduler started (price cache: daily 07:00, FX rates: daily 07:05).")
 
     # Warm the FX cache from the DB synchronously so conversions work
     # immediately — the yfinance refresh then runs in the background.
@@ -108,7 +108,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         title="Stock Portfolio Tracker",
         description=(
             "Track your stock portfolio, import broker PDFs, "
-            "and receive automated monthly reports."
+            "and review monthly reports."
         ),
         version="0.1.0",
         debug=cfg.app_debug,
