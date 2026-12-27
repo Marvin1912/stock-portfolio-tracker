@@ -78,9 +78,13 @@ async def recompute_holdings(
         if id_list:
             holding_stmt = holding_stmt.where(Holding.stock_id.in_(id_list))
     existing_rows = await db.execute(holding_stmt)
-    existing: dict[int, Holding] = {
-        h.stock_id: h for h in existing_rows.scalars().all()
-    }
+    existing: dict[int, Holding] = {}
+    for h in existing_rows.scalars().all():
+        if h.stock_id in existing:
+            # Surplus row from an earlier manual add of an already held stock
+            await db.delete(h)
+        else:
+            existing[h.stock_id] = h
 
     target_ids: set[int] = set(net_by_stock.keys()) | set(existing.keys())
 

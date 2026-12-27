@@ -114,3 +114,15 @@ async def test_empty_stock_ids_short_circuits() -> None:
 
     db.add.assert_not_called()
     db.delete.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_removes_surplus_holdings_of_the_same_stock() -> None:
+    """Adding a tracked stock manually used to create a second holding row."""
+    first, second = _holding(1, "5"), _holding(1, "3")
+    db = _make_db(net_positions={1: "8"}, existing_holdings=[first, second])
+
+    await recompute_holdings(db)
+
+    assert first.quantity == Decimal("8")
+    db.delete.assert_awaited_once_with(second)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from decimal import Decimal
 
 import plotly.graph_objects as go
 import plotly.io as pio
@@ -16,6 +17,7 @@ from app.database import get_async_session
 from app.models.holding import Holding
 from app.models.stock import Stock
 from app.schemas.holdings import HoldingCreate, HoldingResponse, HoldingUpdate, PortfolioSummary
+from app.services.manual_holding_service import held_quantity, set_holding_quantity
 from app.services.portfolio_service import PortfolioService
 
 router = APIRouter(prefix="/holdings", tags=["holdings"])
@@ -261,7 +263,7 @@ async def create_holding(
     payload: HoldingCreate,
     db: AsyncSession = _DB,
 ) -> HoldingResponse:
-    """Add a new holding by ticker and quantity.
+    """Add shares of a stock by ticker and quantity, on top of any already held.
 
     If the ticker does not exist a 404 is returned.
     """
@@ -275,10 +277,9 @@ async def create_holding(
             detail=f"Stock with ticker '{payload.ticker}' not found",
         )
 
-    holding = Holding(stock_id=stock.id, quantity=payload.quantity)
-    db.add(holding)
-    await db.flush()
-    await db.refresh(holding)
+    held = await held_quantity(db, stock.id)
+    holding = await set_holding_quantity(db, stock, held + payload.quantity)
+    assert holding is not None
 
     return HoldingResponse(
         id=holding.id,
@@ -295,15 +296,14 @@ async def update_holding(
     db: AsyncSession = _DB,
 ) -> HoldingResponse:
     """Update the quantity of an existing holding."""
-    holding = await _get_or_404(holding_id, db)
-    holding.quantity = payload.quantity
-    await db.flush()
-    await db.refresh(holding)
+    stock = (await _get_or_404(holding_id, db)).stock
+    holding = await set_holding_quantity(db, stock, payload.quantity)
+    assert holding is not None
 
     return HoldingResponse(
         id=holding.id,
-        ticker=holding.stock.ticker,
-        name=holding.stock.name,
+        ticker=stock.ticker,
+        name=stock.name,
         quantity=holding.quantity,
     )
 
@@ -313,6 +313,6 @@ async def delete_holding(
     holding_id: int,
     db: AsyncSession = _DB,
 ) -> None:
-    """Remove a holding entirely."""
+    """Close a position entirely."""
     holding = await _get_or_404(holding_id, db)
-    await db.delete(holding)
+    await set_holding_quantity(db, holding.stock, Decimal("0"))
