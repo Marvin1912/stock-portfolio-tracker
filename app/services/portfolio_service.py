@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal
+from typing import cast
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -72,7 +73,7 @@ class PortfolioService:
         """
         cached = chart_cache.get("summary")
         if cached is not None:
-            return cached
+            return cast(PortfolioSummary, cached)
 
         rows = await db.execute(select(Holding).options(selectinload(Holding.stock)))
         holdings = rows.scalars().all()
@@ -134,7 +135,7 @@ class PortfolioService:
         cache_key = f"performance:{since}"
         cached = chart_cache.get(cache_key)
         if cached is not None:
-            return cached
+            return cast(list[tuple[datetime.date, Decimal]], cached)
 
         event_rows = await db.execute(
             select(
@@ -270,7 +271,7 @@ class PortfolioService:
         """
         cached = chart_cache.get("gain_loss")
         if cached is not None:
-            return cached
+            return cast(list[tuple[datetime.date, Decimal]], cached)
 
         since = await self.earliest_transaction_date(db)
         market_values = await self.get_performance_history(db, since=since)

@@ -37,7 +37,7 @@ async def get_portfolio_value(db: AsyncSession = _DB) -> DashboardPortfolioValue
     return DashboardPortfolioValue(
         total_value=summary.total_value,
         currency="EUR",
-        as_of=datetime.datetime.now(datetime.timezone.utc),
+        as_of=datetime.datetime.now(datetime.UTC),
     )
 
 
