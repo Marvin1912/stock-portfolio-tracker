@@ -67,6 +67,19 @@ class ParsedTransaction:
     def taxes(self) -> Decimal:
         return sum((u.amount for u in self.units if u.type == "TAX"), Decimal("0"))
 
+    @property
+    def gross_amount(self) -> Decimal:
+        """Amount without fees and taxes.
+
+        Portfolio Performance stores the settled cash amount of a trade: fees
+        and taxes are included for a BUY and already deducted for a SELL.
+        """
+        if self.type == "BUY":
+            return self.amount - self.fees - self.taxes
+        if self.type == "SELL":
+            return self.amount + self.fees + self.taxes
+        return self.amount
+
 
 @dataclass(slots=True)
 class TypeBreakdown:

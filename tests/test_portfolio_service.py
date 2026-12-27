@@ -466,3 +466,19 @@ async def test_gain_loss_returns_empty_without_transactions() -> None:
     history = await PortfolioService().get_gain_loss_history(db)
 
     assert history == []
+
+
+@pytest.mark.parametrize(
+    ("tx_type", "expected"),
+    [
+        ("BUY", "1015"),  # gross value + fee + tax paid
+        ("SELL", "-985"),  # gross value - fee - tax received
+    ],
+)
+def test_net_invested_counts_fee_and_tax_once(tx_type: str, expected: str) -> None:
+    """Issue #154: the withheld tax of a sale lowers the proceeds."""
+    delta = PortfolioService._net_invested_delta(
+        tx_type, Decimal("1000"), Decimal("10"), Decimal("5")
+    )
+
+    assert delta == Decimal(expected)

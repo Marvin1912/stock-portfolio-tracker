@@ -180,7 +180,7 @@ class TransactionImportService:
                 date=tx.date,
                 type=mapped_type,
                 shares=tx.shares,
-                amount=tx.amount,
+                amount=tx.gross_amount,
                 currency=tx.currency or "EUR",
                 fee=tx.fees,
                 tax=tx.taxes,
