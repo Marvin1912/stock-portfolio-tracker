@@ -32,7 +32,9 @@ async def clear_xml_imports(db: AsyncSession) -> CleanupSummary:
         .where(Transaction.stock_id.is_not(None))
         .distinct()
     )
-    affected_stock_ids: set[int] = {row[0] for row in affected_ids_result.all()}
+    affected_stock_ids: set[int] = {
+        stock_id for (stock_id,) in affected_ids_result.all() if stock_id is not None
+    }
 
     deleted_tx_result = cast(
         CursorResult[object],

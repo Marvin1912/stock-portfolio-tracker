@@ -10,13 +10,12 @@ after committing new transactions.
 from __future__ import annotations
 
 import time
-from typing import Any
 
 _TTL = 300  # seconds — matches the Cache-Control max-age on chart endpoints
-_store: dict[str, tuple[float, Any]] = {}
+_store: dict[str, tuple[float, object]] = {}
 
 
-def get(key: str) -> Any | None:
+def get(key: str) -> object | None:
     """Return the cached value for *key* if it is still within TTL, else None."""
     entry = _store.get(key)
     if entry is not None and (time.monotonic() - entry[0]) < _TTL:
@@ -24,7 +23,7 @@ def get(key: str) -> Any | None:
     return None
 
 
-def set(key: str, value: Any) -> None:  # noqa: A001
+def set(key: str, value: object) -> None:  # noqa: A001
     """Store *value* under *key* with the current timestamp."""
     _store[key] = (time.monotonic(), value)
 
