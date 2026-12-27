@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_async_session
 from app.models.price_cache import PriceCache
+from app.services.bank_balance_service import get_bank_balance
 from app.services.portfolio_service import PortfolioService
 
 router = APIRouter(tags=["portfolio-ui"])
@@ -35,10 +36,18 @@ async def portfolio_overview(
     last_refresh_result = await db.execute(select(func.max(PriceCache.date)))
     last_refresh: datetime.date | None = last_refresh_result.scalar()
 
-    current_year = datetime.date.today().year
+    today = datetime.date.today()
+    current_year = today.year
     earliest = await service.earliest_transaction_date(db)
     earliest_year = earliest.year if earliest else current_year
     chart_years = list(range(current_year, earliest_year - 1, -1))
+
+    bank_balance = await get_bank_balance(db, today)
+    total_assets = (
+        summary.total_value + bank_balance.value
+        if summary.total_value is not None and bank_balance is not None
+        else None
+    )
 
     return templates.TemplateResponse(
         request=request,
@@ -46,6 +55,8 @@ async def portfolio_overview(
         context={
             "holdings": summary.holdings,
             "total_value": summary.total_value,
+            "bank_balance": bank_balance,
+            "total_assets": total_assets,
             "holdings_count": len(summary.holdings),
             "last_refresh": last_refresh,
             "chart_years": chart_years,
