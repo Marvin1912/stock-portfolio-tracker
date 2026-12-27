@@ -88,7 +88,11 @@ async def import_pdf_preview(
         return _render(
             request,
             "import_pdf.html",
-            {"step": "upload", "error": f"Please upload valid PDF files only. Not accepted: {', '.join(invalid)}"},
+            {
+                "step": "upload",
+                "error": "Please upload valid PDF files only. "
+                f"Not accepted: {', '.join(invalid)}",
+            },
         )
 
     # Single-file path — existing flow, untouched.
@@ -385,7 +389,7 @@ async def import_pdf_confirm_trade(
 async def import_pdf_confirm_batch(
     request: Request,
     token: Annotated[str, Form()],
-    selected: Annotated[list[int], Form()] = [],
+    selected: Annotated[list[int] | None, Form()] = None,
     db: AsyncSession = _DB,
 ) -> HTMLResponse:
     """Import the user-selected trades from the batch preview."""
@@ -401,7 +405,7 @@ async def import_pdf_confirm_batch(
     duplicates = 0
     errors = 0
 
-    for idx in selected:
+    for idx in selected or []:
         if idx < 0 or idx >= len(preview.items):
             continue
         item = preview.items[idx]
@@ -423,7 +427,9 @@ async def import_pdf_confirm_batch(
             else:
                 errors += 1
         elif item.pairs is not None:
-            processed = await _service.import_from_holdings(item.pairs, db, source_file=item.filename)
+            processed = await _service.import_from_holdings(
+                item.pairs, db, source_file=item.filename
+            )
             created += len(processed)
         else:
             errors += 1

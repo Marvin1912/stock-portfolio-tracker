@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 from decimal import Decimal
+from typing import cast
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -72,7 +73,7 @@ class PortfolioService:
         """
         cached = chart_cache.get("summary")
         if cached is not None:
-            return cached
+            return cast(PortfolioSummary, cached)
 
         rows = await db.execute(select(Holding).options(selectinload(Holding.stock)))
         holdings = rows.scalars().all()
@@ -134,7 +135,7 @@ class PortfolioService:
         cache_key = f"performance:{since}"
         cached = chart_cache.get(cache_key)
         if cached is not None:
-            return cached
+            return cast(list[tuple[datetime.date, Decimal]], cached)
 
         event_rows = await db.execute(
             select(
@@ -183,9 +184,9 @@ class PortfolioService:
         )
 
         prices_by_date: dict[datetime.date, dict[str, Decimal]] = {}
-        for ticker, dt, close_price in price_rows:
+        for ticker, price_date, close_price in price_rows:
             if close_price.is_finite():
-                prices_by_date.setdefault(dt, {})[ticker.upper()] = close_price
+                prices_by_date.setdefault(price_date, {})[ticker.upper()] = close_price
 
         if not prices_by_date:
             return []
@@ -270,7 +271,7 @@ class PortfolioService:
         """
         cached = chart_cache.get("gain_loss")
         if cached is not None:
-            return cached
+            return cast(list[tuple[datetime.date, Decimal]], cached)
 
         since = await self.earliest_transaction_date(db)
         market_values = await self.get_performance_history(db, since=since)
