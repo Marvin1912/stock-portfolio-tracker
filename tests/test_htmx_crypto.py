@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from decimal import Decimal
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -11,6 +12,7 @@ from httpx import ASGITransport, AsyncClient
 from app.config import Settings
 from app.database import get_async_session
 from app.main import create_app
+from app.models.holding import Holding
 from app.models.stock import ASSET_TYPE_CRYPTO, Stock
 from app.services.stock_lookup import StockInfo
 
@@ -23,6 +25,19 @@ _BTC_EUR = StockInfo(
     currency="EUR",
     current_price=Decimal("60000.00"),
 )
+
+
+@pytest.fixture(autouse=True)
+def _booked_holding() -> Iterator[None]:
+    """Skip the booking itself, see test_manual_holding_service.py."""
+    with (
+        patch("app.routers.htmx.held_quantity", AsyncMock(return_value=Decimal("0"))),
+        patch(
+            "app.routers.htmx.set_holding_quantity",
+            AsyncMock(return_value=Holding(id=42, stock_id=7, quantity=Decimal("0.05"))),
+        ),
+    ):
+        yield
 
 
 def _settings() -> Settings:

@@ -17,6 +17,7 @@ from app.database import get_async_session
 from app.models.holding import Holding
 from app.models.stock import ASSET_TYPE_CRYPTO, ASSET_TYPE_STOCK, Stock
 from app.services.fx_service import to_eur
+from app.services.manual_holding_service import held_quantity, set_holding_quantity
 from app.services.openfigi_lookup import resolve_wkn
 from app.services.price_service import get_latest_close
 from app.services.stock_lookup import fetch_stock_info
@@ -181,7 +182,7 @@ async def _create_or_attach_holding(
     not_found_form: str,
     not_found_context: dict[str, object],
 ) -> HTMLResponse:
-    """Find or create a Stock, attach a Holding, and return the OOB row HTML."""
+    """Find or create a Stock, add *qty* shares to its Holding, and return the OOB row HTML."""
     result = await db.execute(select(Stock).where(Stock.ticker == ticker))
     stock = result.scalar_one_or_none()
 
@@ -202,14 +203,13 @@ async def _create_or_attach_holding(
         db.add(stock)
         await db.flush()
 
-    holding = Holding(stock_id=stock.id, quantity=qty)
-    db.add(holding)
-    await db.flush()
-    await db.refresh(holding)
+    held = await held_quantity(db, stock.id)
+    holding = await set_holding_quantity(db, stock, held + qty)
+    assert holding is not None
 
     latest_close = await get_latest_close(stock.ticker, db)
     current_value = (
-        qty * to_eur(latest_close, stock.currency)
+        holding.quantity * to_eur(latest_close, stock.currency)
         if latest_close is not None
         else None
     )
@@ -222,13 +222,15 @@ async def _create_or_attach_holding(
                 "ticker": stock.ticker,
                 "name": stock.name,
                 "asset_type": stock.asset_type,
-                "quantity": qty,
+                "quantity": holding.quantity,
                 "current_value": current_value,
             }
         },
     )
     row_html = bytes(row_resp.body).decode()
-    oob_attr = 'class="anim-flash" hx-swap-oob="beforeend:#holdings-tbody"'
+    # An already held stock has a row on the page, which is replaced
+    swap = "true" if held else "beforeend:#holdings-tbody"
+    oob_attr = f'class="anim-flash" hx-swap-oob="{swap}"'
     oob_html = (
         row_html.replace(
             f'<tr id="holding-row-{holding.id}">',
@@ -254,7 +256,7 @@ async def holding_row(
     holding_id: int,
     db: AsyncSession = _DB,
 ) -> HTMLResponse:
-    holding = await db.get(Holding, holding_id)
+    holding = await db.get(Holding, holding_id, options=[selectinload(Holding.stock)])
     if holding is None:
         return HTMLResponse("", status_code=404)
     stock = holding.stock
@@ -321,7 +323,7 @@ async def htmx_update_holding(
     quantity: str = Form(...),
     db: AsyncSession = _DB,
 ) -> HTMLResponse:
-    holding = await db.get(Holding, holding_id)
+    holding = await db.get(Holding, holding_id, options=[selectinload(Holding.stock)])
     if holding is None:
         return HTMLResponse("Not found", status_code=404)
 
@@ -345,10 +347,9 @@ async def htmx_update_holding(
             },
         )
 
-    holding.quantity = qty
-    await db.flush()
-    await db.refresh(holding)
     stock = holding.stock
+    holding = await set_holding_quantity(db, stock, qty)
+    assert holding is not None
     latest_close = await get_latest_close(stock.ticker, db)
     current_value = (
         qty * to_eur(latest_close, stock.currency)
@@ -493,8 +494,8 @@ async def htmx_delete_holding(
     holding_id: int,
     db: AsyncSession = _DB,
 ) -> HTMLResponse:
-    holding = await db.get(Holding, holding_id)
+    holding = await db.get(Holding, holding_id, options=[selectinload(Holding.stock)])
     if holding is None:
         return HTMLResponse("", status_code=200)  # already gone — just remove the row
-    await db.delete(holding)
+    await set_holding_quantity(db, holding.stock, Decimal("0"))
     return HTMLResponse("")  # empty response → HTMX removes the row
