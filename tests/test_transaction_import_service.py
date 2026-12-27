@@ -459,3 +459,28 @@ async def test_reimport_is_idempotent() -> None:
     assert first.created >= 1
     assert second.created == 0
     assert second.skipped_existing == first.created
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("tx_type", "pp_amount"),
+    [
+        ("BUY", "1015"),  # PP: gross value + fees + taxes
+        ("SELL", "985"),  # PP: gross value - fees - taxes
+    ],
+)
+async def test_stores_gross_value_for_trades(tx_type: str, pp_amount: str) -> None:
+    """Issue #154: fee and tax have their own columns, so amount excludes them."""
+    db = _make_db(existing_tickers={"CBK.DE": 1})
+    units = [
+        Unit(type="FEE", amount=Decimal("10"), currency="EUR"),
+        Unit(type="TAX", amount=Decimal("5"), currency="EUR"),
+    ]
+    result = _result([_tx(uuid="t-1", type=tx_type, amount=pp_amount, units=units)])
+
+    await TransactionImportService().import_xml_result(result, db)
+
+    added_tx = db.add.call_args_list[0].args[0]
+    assert added_tx.amount == Decimal("1000")
+    assert added_tx.fee == Decimal("10")
+    assert added_tx.tax == Decimal("5")

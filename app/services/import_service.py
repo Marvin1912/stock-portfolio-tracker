@@ -217,10 +217,10 @@ class ImportService:
         """Return True if an equivalent trade already exists for *stock_id*.
 
         Matches on stock + type + share count within the same UTC calendar day
-        as ``trade.date``.  Amount and time-of-day are deliberately excluded:
-        an XML-imported buy stores Portfolio Performance's total (gross + fees)
-        and the execution time, whereas the comdirect PDF carries the gross
-        ``Kurswert`` and only the trade date — so neither would match exactly.
+        as ``trade.date``.  Time-of-day is deliberately excluded: an
+        XML-imported trade stores the execution time, whereas the comdirect
+        PDF carries only the trade date.  Amount is excluded because the
+        sources may round it differently.
         """
         trade_date = trade.date
         if trade_date.tzinfo is None:

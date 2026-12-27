@@ -238,8 +238,10 @@ class PortfolioService:
         Positive = cash flowed out of your pocket into the portfolio (raises
         net invested); negative = cash flowed back to you (lowers it).
 
+        The ``amount`` of a BUY or SELL is the gross value, whatever its source.
+
         - BUY: ``amount + fee + tax`` (the full cost paid).
-        - SELL: ``-(amount - fee)`` (net proceeds received).
+        - SELL: ``-(amount - fee - tax)`` (net proceeds received).
         - DIVIDEND: ``-amount`` (cash received).
         - FEE / TAX: ``amount + fee + tax`` (standalone cost; the value sits in
           whichever column the importer used, so summing all three is robust).
@@ -247,7 +249,7 @@ class PortfolioService:
         if tx_type == TX_TYPE_BUY:
             return amount + fee + tax
         if tx_type == TX_TYPE_SELL:
-            return -(amount - fee)
+            return -(amount - fee - tax)
         if tx_type == TX_TYPE_DIVIDEND:
             return -amount
         if tx_type in (TX_TYPE_FEE, TX_TYPE_TAX):
