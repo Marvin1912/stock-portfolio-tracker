@@ -184,9 +184,9 @@ class PortfolioService:
         )
 
         prices_by_date: dict[datetime.date, dict[str, Decimal]] = {}
-        for ticker, dt, close_price in price_rows:
+        for ticker, price_date, close_price in price_rows:
             if close_price.is_finite():
-                prices_by_date.setdefault(dt, {})[ticker.upper()] = close_price
+                prices_by_date.setdefault(price_date, {})[ticker.upper()] = close_price
 
         if not prices_by_date:
             return []
