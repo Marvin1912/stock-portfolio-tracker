@@ -80,6 +80,12 @@
     font-weight: 600;
     color: var(--text);
   }
+  .hero-kpi-note {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+  .hero-kpi-note.stale { color: var(--accent); }
 
   /* ── Action bar ─────────────────────────────────────────────── */
   .action-bar {
@@ -277,6 +283,21 @@
         {% endif %}
       </span>
     </div>
+    {% if bank_balance %}
+    <div class="hero-divider"></div>
+    <div class="hero-kpi">
+      <span class="hero-kpi-label">Bank Account</span>
+      <span class="hero-kpi-value">{{ "%.2f"|format(bank_balance.value) }} EUR</span>
+      <span class="hero-kpi-note{% if bank_balance.is_stale %} stale{% endif %}">as of {{ bank_balance.as_of }}</span>
+    </div>
+    {% endif %}
+    {% if total_assets is not none %}
+    <div class="hero-divider"></div>
+    <div class="hero-kpi">
+      <span class="hero-kpi-label">Total Assets</span>
+      <span class="hero-kpi-value">{{ "%.2f"|format(total_assets) }} EUR</span>
+    </div>
+    {% endif %}
     <div class="hero-divider"></div>
     <div class="hero-kpi">
       <span class="hero-kpi-label">Positions</span>
