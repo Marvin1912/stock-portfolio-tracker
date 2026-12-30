@@ -5,10 +5,15 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from os import PathLike, stat_result
+from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from starlette.responses import Response
+from starlette.types import Scope
 
 from app.config import Settings, get_settings
 from app.database import build_engine, build_session_factory, close_db, init_db
@@ -29,6 +34,23 @@ from app.routers import (
 __all__ = ["app", "create_app"]
 
 logger = logging.getLogger(__name__)
+
+_STATIC_DIR = Path(__file__).parent / "static"
+
+
+class RevalidatedStaticFiles(StaticFiles):
+    """Static files which browsers check for changes, so a deployment shows at once."""
+
+    def file_response(
+        self,
+        full_path: str | PathLike[str],
+        stat_result: stat_result,
+        scope: Scope,
+        status_code: int = 200,
+    ) -> Response:
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 @asynccontextmanager
@@ -134,6 +156,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ------------------------------------------------------------------
     # Routers
     # ------------------------------------------------------------------
+    app.mount("/static", RevalidatedStaticFiles(directory=_STATIC_DIR), name="static")
     app.include_router(health.router)
     app.include_router(dashboard.router)
     app.include_router(portfolio.router)

@@ -1,15 +1,14 @@
-<div id="add-crypto-form" class="add-form-container">
-  <h2>Add Crypto</h2>
+{% from "partials/macros.html" import panel_label %}
+<section id="add-crypto-form" class="ui-panel ui-panel--amber">
+  <div class="ui-panel-head">{{ panel_label("Add Crypto") }}</div>
   <form
+    class="ui-panel-body"
     hx-post="/htmx/crypto-holdings"
-    hx-target="#add-form-slot"
-    hx-swap="innerHTML">
-    {% if error %}
-    <div class="form-error">{{ error }}</div>
-    {% endif %}
-    <div class="form-row">
-      <label for="crypto-symbol">Symbol</label>
-      <div class="input-group">
+    hx-target="#add-form-slot">
+    {% if error %}<div class="ui-alert ui-alert--danger alert" role="alert">{{ error }}</div>{% endif %}
+    <div class="form-grid">
+      <div class="field">
+        <label class="ui-input-label" for="crypto-symbol">Symbol</label>
         <input
           type="text"
           id="crypto-symbol"
@@ -17,45 +16,38 @@
           value="{{ symbol or '' }}"
           placeholder="e.g. BTC"
           autocomplete="off"
-          class="input-mono input-glow"
+          class="ui-input ui-input--amber"
           hx-get="/htmx/validate-crypto"
           hx-trigger="input changed delay:600ms, change from:#crypto-quote"
           hx-include="[name='symbol'],[name='quote']"
-          hx-target="#crypto-hint"
-          hx-swap="innerHTML">
-        <span id="crypto-hint"></span>
+          hx-target="#crypto-hint">
+        <div id="crypto-hint" class="field__hint"></div>
+      </div>
+      <div class="field">
+        <label class="ui-input-label" for="crypto-quote">Quote</label>
+        <select id="crypto-quote" name="quote" class="ui-input ui-input--amber">
+          {% for q in supported_quotes %}
+          <option value="{{ q }}" {% if quote == q %}selected{% endif %}>{{ q }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label class="ui-input-label" for="crypto-quantity">Quantity</label>
+        <input
+          type="number"
+          id="crypto-quantity"
+          name="quantity"
+          value="{{ quantity or '' }}"
+          min="0.00000001"
+          step="any"
+          placeholder="e.g. 0.05"
+          required
+          class="ui-input ui-input--amber">
+      </div>
+      <div class="actions">
+        <button type="submit" class="ui-btn ui-btn--amber">Add</button>
+        <button type="button" class="ui-btn" onclick="document.getElementById('add-form-slot').replaceChildren()">Cancel</button>
       </div>
     </div>
-    <div class="form-row">
-      <label for="crypto-quote">Quote</label>
-      <select
-        id="crypto-quote"
-        name="quote"
-        class="input-mono input-glow">
-        {% for q in supported_quotes %}
-        <option value="{{ q }}" {% if quote == q %}selected{% endif %}>{{ q }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="form-row">
-      <label for="crypto-quantity">Quantity</label>
-      <input
-        type="number"
-        id="crypto-quantity"
-        name="quantity"
-        value="{{ quantity or '' }}"
-        min="0.00000001"
-        step="any"
-        placeholder="e.g. 0.05"
-        required
-        class="input-mono input-glow">
-    </div>
-    <div class="form-actions">
-      <button type="submit" class="btn-primary">Add</button>
-      <button
-        type="button"
-        onclick="var s=document.getElementById('add-form-slot'); s.classList.remove('open'); setTimeout(function(){s.innerHTML='';},300)"
-        class="btn-ghost">Cancel</button>
-    </div>
   </form>
-</div>
+</section>

@@ -4,19 +4,18 @@
    lets htmx extract the form unharmed and perform the outerHTML OOB swap. #}
 {% if oob %}<template>{% endif %}
 <form id="confirm-import-form"
+      class="actions"
       method="post"
       action="/import/xml/confirm"
-      {% if oob %}hx-swap-oob="outerHTML"{% endif %}
-      style="margin-top: 1.25rem;">
+      {% if oob %}hx-swap-oob="outerHTML"{% endif %}>
   <input type="hidden" name="token" value="{{ token }}">
-  <button type="submit" class="btn-primary"
+  <button type="submit" class="ui-btn ui-btn--green"
           {% if not all_valid %}disabled title="Resolve every security first"{% endif %}>
-    Confirm Import
+    <span class="material-icons" aria-hidden="true">save</span>Confirm Import
   </button>
+  <a class="ui-btn" href="/import/xml">Upload another file</a>
   {% if not all_valid %}
-  <span style="color: var(--muted); font-size: 0.85rem; margin-left: 0.6rem;">
-    Resolve all securities to enable import.
-  </span>
+  <span class="muted">Resolve all securities to enable import.</span>
   {% endif %}
 </form>
 {% if oob %}</template>{% endif %}

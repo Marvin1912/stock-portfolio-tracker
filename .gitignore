@@ -45,3 +45,6 @@ coverage.xml
 
 # Docker volumes
 postgres_data/
+
+# Screenshots of the e2e tests
+e2e/screenshots/

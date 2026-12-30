@@ -23,3 +23,6 @@ __pycache__/
 # Editor / OS artefacts
 .DS_Store
 *.swp
+
+# UI tests, run from their own image
+e2e/

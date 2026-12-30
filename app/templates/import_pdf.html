@@ -1,131 +1,116 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import icon, panel_label, steps, tile %}
 
 {% block title %}Import Broker PDF — Meridian{% endblock %}
+{% block heading %}Import Broker PDF{% endblock %}
+{% block icon %}upload_file{% endblock %}
 {% block active_page %}import-pdf{% endblock %}
 
 {% block content %}
-  <a href="/" class="back-nav">&larr; Portfolio</a>
-  <h1>Import Broker PDF</h1>
-
-  <!-- Step indicator -->
-  <div class="step-indicator">
-    <span class="step-item {{ 'active' if step == 'upload' else 'completed' }}">
-      <span class="step-num">1</span> Upload
-    </span>
-    <span class="step-arrow">&rarr;</span>
-    <span class="step-item {{ 'active' if step in ('preview', 'preview_trade', 'preview_batch') else ('completed' if step in ('done', 'done_batch') else '') }}">
-      <span class="step-num">2</span> Preview
-    </span>
-    <span class="step-arrow">&rarr;</span>
-    <span class="step-item {{ 'active' if step in ('done', 'done_batch') else '' }}">
-      <span class="step-num">3</span> Done
-    </span>
-  </div>
+  {{ steps(
+    [("upload_file", "Upload"), ("fact_check", "Preview"), ("done_all", "Done")],
+    1 if step == "upload" else (3 if step in ("done", "done_batch") else 2),
+  ) }}
 
   {% if step == "upload" %}
-  <!-- ------------------------------------------------------------------ -->
-  <!-- Upload form                                                          -->
-  <!-- ------------------------------------------------------------------ -->
-  <div class="card">
-    <h2>Upload broker statement</h2>
-    {% if error %}
-    <div class="error">{{ error }}</div>
-    {% endif %}
-    <form method="post" action="/import/pdf" enctype="multipart/form-data">
-      <div class="drop-zone" id="drop-zone">
-        <svg class="drop-zone-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="12" y1="18" x2="12" y2="12"/>
-          <polyline points="9 15 12 12 15 15"/>
-        </svg>
-        <p class="drop-zone-text">Drag &amp; drop one or more PDFs here or <strong>click to browse</strong></p>
-        <span class="file-badge">.PDF</span>
-        <input type="file" id="file-input" name="files" accept=".pdf" multiple required>
-        <div class="selected-file" id="selected-file"></div>
-      </div>
-      <button type="submit" class="btn-primary">Upload &amp; Preview</button>
-    </form>
-  </div>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">{{ panel_label("Upload broker statement") }}</div>
+    <div class="ui-panel-body">
+      {% if error %}
+      <div class="ui-alert ui-alert--danger alert" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post" action="/import/pdf" enctype="multipart/form-data">
+        <div class="drop-zone" id="drop-zone">
+          {{ icon("upload_file") }}
+          <p>Drag &amp; drop one or more PDFs here or <strong>click to browse</strong></p>
+          <span class="ui-badge ui-badge--amber">.PDF</span>
+          <input type="file" id="file-input" name="files" accept=".pdf" multiple required>
+          <div class="selected-file" id="selected-file"></div>
+        </div>
+        <button type="submit" class="ui-btn ui-btn--amber">{{ icon("upload") }}Upload &amp; Preview</button>
+      </form>
+    </div>
+  </section>
 
   {% elif step == "preview" %}
-  <!-- ------------------------------------------------------------------ -->
-  <!-- Preview extracted holdings before committing                        -->
-  <!-- ------------------------------------------------------------------ -->
-  <div class="card">
-    <h2>Preview extracted holdings</h2>
-    <p class="note">
-      Review the holdings below. Clicking <strong>Confirm Import</strong> will add
-      these quantities to your existing holdings (or create new ones).
-      Tickers not yet tracked in the portfolio will be skipped.
-    </p>
-    <table class="table-striped">
-      <thead>
-        <tr>
-          <th>Ticker</th>
-          <th class="number">Quantity</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for ticker, qty in pairs %}
-        <tr>
-          <td>{{ ticker }}</td>
-          <td class="number">{{ qty }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">{{ panel_label("Preview extracted holdings") }}</div>
+    <div class="ui-panel-body">
+      <p class="lead">
+        Review the holdings below. Clicking <strong>Confirm Import</strong> will add
+        these quantities to your existing holdings (or create new ones).
+        Tickers not yet tracked in the portfolio will be skipped.
+      </p>
+      <div class="table-container table-container--flush">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th class="ui-table-head">Ticker</th>
+            <th class="ui-table-head col-num">Quantity</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ticker, qty in pairs %}
+          <tr class="ui-table-row">
+            <td class="ui-table-cell">{{ ticker }}</td>
+            <td class="ui-table-cell col-num">{{ qty }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     <form method="post" action="/import/pdf/confirm">
       {% for ticker, qty in pairs %}
       <input type="hidden" name="tickers" value="{{ ticker }}">
       <input type="hidden" name="quantities" value="{{ qty }}">
       {% endfor %}
-      <div class="actions">
-        <button type="submit" class="btn-primary">Confirm Import</button>
-        <a href="/import/pdf"><button type="button" class="btn-ghost">Cancel</button></a>
+      <div class="actions actions--spaced">
+        <button type="submit" class="ui-btn ui-btn--green">{{ icon("save") }}Confirm Import</button>
+        <a class="ui-btn" href="/import/pdf">Cancel</a>
       </div>
     </form>
-  </div>
+    </div>
+  </section>
 
   {% elif step == "preview_trade" %}
-  <!-- ------------------------------------------------------------------ -->
-  <!-- Preview a single comdirect trade before committing                  -->
-  <!-- ------------------------------------------------------------------ -->
-  <div class="card">
-    <h2>Preview trade</h2>
-    <p class="note">
-      Review the trade extracted from the comdirect settlement below.
-      The ticker was resolved from the WKN/ISIN — adjust it if needed.
-      Confirming records a {{ trade.trade_type }} transaction; the security
-      must already be tracked in your portfolio.
-    </p>
-    {% if not ticker %}
-    <div class="error">
-      Could not resolve a ticker from WKN {{ trade.wkn }} / ISIN {{ trade.isin }}.
-      Enter the tracked ticker manually to import this trade.
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">{{ panel_label("Preview trade") }}</div>
+    <div class="ui-panel-body">
+      <p class="lead">
+        Review the trade extracted from the comdirect settlement below.
+        The ticker was resolved from the WKN/ISIN — adjust it if needed.
+        Confirming records a {{ trade.trade_type }} transaction; the security
+        must already be tracked in your portfolio.
+      </p>
+      {% if not ticker %}
+      <div class="ui-alert ui-alert--danger alert" role="alert">
+        Could not resolve a ticker from WKN {{ trade.wkn }} / ISIN {{ trade.isin }}.
+        Enter the tracked ticker manually to import this trade.
     </div>
     {% elif is_duplicate == true %}
-    <div class="warning">
+    <div class="ui-alert alert--warning alert" role="status">
       This looks like a duplicate — a matching {{ trade.trade_type }} transaction
       for {{ ticker }} on {{ trade.date.date() }} may already be in your
       portfolio. Confirming will skip it rather than import it twice.
     </div>
     {% endif %}
-    <table class="table-striped">
+    <div class="table-container table-container--flush">
+    <table class="ui-table">
       <tbody>
-        <tr><th>Security</th><td>{{ trade.name }}</td></tr>
-        <tr><th>WKN / ISIN</th><td>{{ trade.wkn }} / {{ trade.isin }}</td></tr>
-        <tr><th>Type</th><td>{{ trade.trade_type }}</td></tr>
-        <tr><th>Shares</th><td class="number">{{ trade.shares }}</td></tr>
+        <tr><th class="ui-table-head">Security</th><td class="ui-table-cell">{{ trade.name }}</td></tr>
+        <tr><th class="ui-table-head">WKN / ISIN</th><td class="ui-table-cell">{{ trade.wkn }} / {{ trade.isin }}</td></tr>
+        <tr><th class="ui-table-head">Type</th><td class="ui-table-cell">{{ trade.trade_type }}</td></tr>
+        <tr><th class="ui-table-head">Shares</th><td class="ui-table-cell">{{ trade.shares }}</td></tr>
         {% if trade.price is not none %}
-        <tr><th>Price</th><td class="number">{{ trade.currency }} {{ trade.price }}</td></tr>
+        <tr><th class="ui-table-head">Price</th><td class="ui-table-cell">{{ trade.currency }} {{ trade.price }}</td></tr>
         {% endif %}
-        <tr><th>{% if trade.price is not none %}Amount (gross){% else %}Amount{% endif %}</th><td class="number">{{ trade.currency }} {{ trade.amount }}</td></tr>
-        <tr><th>Fees</th><td class="number">{{ trade.currency }} {{ trade.fee }}</td></tr>
-        <tr><th>Tax</th><td class="number">{{ trade.currency }} {{ trade.tax }}</td></tr>
-        <tr><th>Trade date</th><td>{{ trade.date.date() }}</td></tr>
+        <tr><th class="ui-table-head">{% if trade.price is not none %}Amount (gross){% else %}Amount{% endif %}</th><td class="ui-table-cell">{{ trade.currency }} {{ trade.amount }}</td></tr>
+        <tr><th class="ui-table-head">Fees</th><td class="ui-table-cell">{{ trade.currency }} {{ trade.fee }}</td></tr>
+        <tr><th class="ui-table-head">Tax</th><td class="ui-table-cell">{{ trade.currency }} {{ trade.tax }}</td></tr>
+        <tr><th class="ui-table-head">Trade date</th><td class="ui-table-cell">{{ trade.date.date() }}</td></tr>
       </tbody>
     </table>
+    </div>
     <form method="post" action="/import/pdf/confirm-trade">
       <input type="hidden" name="trade_type" value="{{ trade.trade_type }}">
       <input type="hidden" name="shares" value="{{ trade.shares }}">
@@ -140,21 +125,19 @@
       <input type="hidden" name="order_ref" value="{{ trade.order_ref | default('', true) }}">
       <input type="hidden" name="broker" value="{{ trade.broker | default('comdirect', true) }}">
       <input type="hidden" name="note" value="{{ trade.note | default('', true) }}">
-      <div class="field">
-        <label for="ticker">Ticker</label>
-        <input type="text" id="ticker" name="ticker" value="{{ ticker | default('', true) }}" required>
+      <div class="field field--ticker">
+        <label class="ui-input-label" for="ticker">Ticker</label>
+        <input class="ui-input ui-input--amber" type="text" id="ticker" name="ticker" value="{{ ticker | default('', true) }}" required>
       </div>
-      <div class="actions">
-        <button type="submit" class="btn-primary">Confirm Import</button>
-        <a href="/import/pdf"><button type="button" class="btn-ghost">Cancel</button></a>
+      <div class="actions actions--spaced">
+        <button type="submit" class="ui-btn ui-btn--green">{{ icon("save") }}Confirm Import</button>
+        <a class="ui-btn" href="/import/pdf">Cancel</a>
       </div>
     </form>
-  </div>
+    </div>
+  </section>
 
   {% elif step == "preview_batch" %}
-  <!-- ------------------------------------------------------------------ -->
-  <!-- Batch overview: duplicate check across all uploaded PDFs            -->
-  <!-- ------------------------------------------------------------------ -->
   {% set ns = namespace(new_count=0, dup_count=0, err_count=0) %}
   {% for item in items %}
     {% if item.parse_error %}
@@ -166,181 +149,140 @@
     {% endif %}
   {% endfor %}
 
-  <div class="card">
-    <h2>Batch overview — {{ items | length }} file(s)</h2>
-    <p class="note">
-      Review the trades extracted from your PDFs. Pre-checked entries will be imported;
-      duplicates and unresolved trades are unchecked by default.
-    </p>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head"><h2 class="ui-panel-label"><span class="ui-panel-dot"></span>Batch overview — {{ items | length }} file(s)</h2></div>
+    <div class="ui-panel-body">
+      <p class="lead">
+        Review the trades extracted from your PDFs. Pre-checked entries will be imported;
+        duplicates and unresolved trades are unchecked by default.
+      </p>
 
-    <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap;">
-      {% if ns.new_count %}
-      <span style="color: var(--positive); font-weight: 600;">{{ ns.new_count }} new</span>
-      {% endif %}
-      {% if ns.dup_count %}
-      <span style="color: var(--accent); font-weight: 600;">{{ ns.dup_count }} duplicate{{ 's' if ns.dup_count != 1 }}</span>
-      {% endif %}
-      {% if ns.err_count %}
-      <span style="color: var(--negative); font-weight: 600;">{{ ns.err_count }} error{{ 's' if ns.err_count != 1 }}</span>
-      {% endif %}
+      <div class="badges alert">
+        {% if ns.new_count %}<span class="ui-badge ui-badge--green">{{ ns.new_count }} new</span>{% endif %}
+        {% if ns.dup_count %}<span class="ui-badge ui-badge--amber">{{ ns.dup_count }} duplicate{{ 's' if ns.dup_count != 1 }}</span>{% endif %}
+        {% if ns.err_count %}<span class="ui-badge ui-badge--rose">{{ ns.err_count }} error{{ 's' if ns.err_count != 1 }}</span>{% endif %}
     </div>
 
     <form method="post" action="/import/pdf/confirm-batch">
       <input type="hidden" name="token" value="{{ token }}">
-      <div style="overflow-x: auto;">
-        <table class="table-striped">
+      <div class="table-container table-container--flush">
+        <table class="ui-table">
           <thead>
             <tr>
-              <th style="width: 2rem;"></th>
-              <th>File</th>
-              <th>Type</th>
-              <th>Ticker</th>
-              <th class="number">Shares</th>
-              <th class="number">Amount</th>
-              <th>Date</th>
-              <th>Status</th>
+              <th class="ui-table-head"><span class="sr-only">Import</span></th>
+              <th class="ui-table-head">File</th>
+              <th class="ui-table-head">Type</th>
+              <th class="ui-table-head">Ticker</th>
+              <th class="ui-table-head col-num">Shares</th>
+              <th class="ui-table-head col-num">Amount</th>
+              <th class="ui-table-head">Date</th>
+              <th class="ui-table-head">Status</th>
             </tr>
           </thead>
           <tbody>
             {% for item in items %}
             {% set idx = loop.index0 %}
-            <tr>
+            <tr class="ui-table-row">
               {% if item.parse_error %}
-              <td><input type="checkbox" name="selected" value="{{ idx }}" disabled></td>
-              <td style="color: var(--text-muted); font-size: 0.875rem;">{{ item.filename }}</td>
-              <td colspan="5" style="color: var(--negative); font-size: 0.875rem;">{{ item.parse_error }}</td>
-              <td><span class="status-badge status-error">Error</span></td>
+              <td class="ui-table-cell"><input type="checkbox" name="selected" value="{{ idx }}" disabled></td>
+              <td class="ui-table-cell muted">{{ item.filename }}</td>
+              <td class="ui-table-cell negative" colspan="5">{{ item.parse_error }}</td>
+              <td class="ui-table-cell"><span class="ui-badge ui-badge--rose">Error</span></td>
               {% elif item.trade is not none %}
-              <td><input type="checkbox" name="selected" value="{{ idx }}"{% if item.is_duplicate != true and item.ticker %} checked{% endif %}{% if not item.ticker %} disabled{% endif %}></td>
-              <td style="font-size: 0.875rem; color: var(--text-muted);">{{ item.filename }}</td>
-              <td>{{ item.trade.trade_type }}</td>
-              <td>
+              <td class="ui-table-cell"><input type="checkbox" name="selected" value="{{ idx }}"{% if item.is_duplicate != true and item.ticker %} checked{% endif %}{% if not item.ticker %} disabled{% endif %}></td>
+              <td class="ui-table-cell muted">{{ item.filename }}</td>
+              <td class="ui-table-cell">{{ item.trade.trade_type }}</td>
+              <td class="ui-table-cell">
                 {% if item.ticker %}
                   <strong>{{ item.ticker }}</strong>
                 {% else %}
-                  <span style="color: var(--negative);">—</span>
+                  <span class="negative">—</span>
                 {% endif %}
               </td>
-              <td class="number">{{ item.trade.shares }}</td>
-              <td class="number">{{ item.trade.currency }} {{ item.trade.amount }}</td>
-              <td>{{ item.trade.date.date() }}</td>
-              <td>
+              <td class="ui-table-cell col-num">{{ item.trade.shares }}</td>
+              <td class="ui-table-cell col-num">{{ item.trade.currency }} {{ item.trade.amount }}</td>
+              <td class="ui-table-cell col-date">{{ item.trade.date.date() }}</td>
+              <td class="ui-table-cell">
                 {% if not item.ticker %}
-                  <span class="status-badge status-error">Unresolved</span>
+                  <span class="ui-badge ui-badge--rose">Unresolved</span>
                 {% elif item.is_duplicate == true %}
-                  <span class="status-badge status-duplicate">Duplicate</span>
+                  <span class="ui-badge ui-badge--amber">Duplicate</span>
                 {% else %}
-                  <span class="status-badge status-new">New</span>
+                  <span class="ui-badge ui-badge--green">New</span>
                 {% endif %}
               </td>
               {% else %}
-              <td><input type="checkbox" name="selected" value="{{ idx }}" checked></td>
-              <td style="font-size: 0.875rem; color: var(--text-muted);">{{ item.filename }}</td>
-              <td>—</td>
-              <td>—</td>
-              <td class="number">{{ item.pairs | length }} holdings</td>
-              <td>—</td>
-              <td>—</td>
-              <td><span class="status-badge status-new">New</span></td>
+              <td class="ui-table-cell"><input type="checkbox" name="selected" value="{{ idx }}" checked></td>
+              <td class="ui-table-cell muted">{{ item.filename }}</td>
+              <td class="ui-table-cell">—</td>
+              <td class="ui-table-cell">—</td>
+              <td class="ui-table-cell col-num">{{ item.pairs | length }} holdings</td>
+              <td class="ui-table-cell">—</td>
+              <td class="ui-table-cell">—</td>
+              <td class="ui-table-cell"><span class="ui-badge ui-badge--green">New</span></td>
               {% endif %}
             </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
-      <div class="actions" style="margin-top: 1.25rem;">
-        <button type="submit" class="btn-primary">Import Selected</button>
-        <a href="/import/pdf"><button type="button" class="btn-ghost">Cancel</button></a>
+      <div class="actions actions--spaced">
+        <button type="submit" class="ui-btn ui-btn--green">{{ icon("save") }}Import Selected</button>
+        <a class="ui-btn" href="/import/pdf">Cancel</a>
       </div>
     </form>
-  </div>
+    </div>
+  </section>
 
   {% elif step == "done" %}
-  <!-- ------------------------------------------------------------------ -->
-  <!-- Success / error summary (single-file)                               -->
-  <!-- ------------------------------------------------------------------ -->
-  <div class="card" style="text-align: center;">
-    <h2>Import complete</h2>
-    {% if processed %}
-    <div class="done-icon">
-      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/>
-        <polyline points="9 12 11.5 14.5 16 10"/>
-      </svg>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">{{ panel_label("Import complete") }}</div>
+    <div class="ui-panel-body">
+      {% if processed %}
+      <div class="ui-alert alert--success alert" role="status">Successfully imported {{ processed | length }} holding(s).</div>
+      <div class="table-container table-container--flush">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th class="ui-table-head">Ticker</th>
+            <th class="ui-table-head col-num">Quantity added</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ticker, qty in processed %}
+          <tr class="ui-table-row">
+            <td class="ui-table-cell">{{ ticker }}</td>
+            <td class="ui-table-cell col-num">{{ qty }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-    <div class="success">Successfully imported {{ processed | length }} holding(s).</div>
-    <table class="table-striped" style="text-align: left;">
-      <thead>
-        <tr>
-          <th>Ticker</th>
-          <th class="number">Quantity added</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for ticker, qty in processed %}
-        <tr>
-          <td>{{ ticker }}</td>
-          <td class="number">{{ qty }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
     {% else %}
-    <div class="done-icon">
-      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--negative)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/>
-        <line x1="15" y1="9" x2="9" y2="15"/>
-        <line x1="9" y1="9" x2="15" y2="15"/>
-      </svg>
-    </div>
-    <div class="error">{{ message or "No holdings were imported. Make sure the tickers exist in your portfolio." }}</div>
+    <div class="ui-alert ui-alert--danger alert" role="alert">{{ message or "No holdings were imported. Make sure the tickers exist in your portfolio." }}</div>
     {% endif %}
-    <div class="actions" style="justify-content: center; margin-top: 1rem;">
-      <a href="/"><button type="button" class="btn-primary">Back to portfolio</button></a>
-      <a href="/import/pdf"><button type="button" class="btn-ghost">Import another PDF</button></a>
+    <div class="actions actions--spaced">
+      <a class="ui-btn ui-btn--amber" href="/">Back to portfolio</a>
+      <a class="ui-btn" href="/import/pdf">Import another PDF</a>
     </div>
-  </div>
+    </div>
+  </section>
 
   {% elif step == "done_batch" %}
-  <!-- ------------------------------------------------------------------ -->
-  <!-- Batch import summary                                                 -->
-  <!-- ------------------------------------------------------------------ -->
-  <div class="card" style="text-align: center;">
-    <h2>Import complete</h2>
-    {% if created > 0 %}
-    <div class="done-icon">
-      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--positive)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/>
-        <polyline points="9 12 11.5 14.5 16 10"/>
-      </svg>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">{{ panel_label("Import complete") }}</div>
+    <div class="ui-panel-body">
+      <div class="tiles">
+        {{ tile("Imported", created, "green") }}
+        {{ tile("Duplicates skipped", duplicates, "amber") }}
+        {% if errors %}{{ tile("Errors", errors, "rose") }}{% endif %}
     </div>
-    {% else %}
-    <div class="done-icon">
-      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/>
-        <line x1="12" y1="8" x2="12" y2="12"/>
-        <line x1="12" y1="16" x2="12.01" y2="16"/>
-      </svg>
+    <div class="actions actions--spaced">
+      <a class="ui-btn ui-btn--amber" href="/">Back to portfolio</a>
+      <a class="ui-btn" href="/import/pdf">Import more PDFs</a>
     </div>
-    {% endif %}
-    <ul style="list-style: none; padding: 0; margin: 1rem 0; font-size: 1rem;">
-      <li style="margin-bottom: 0.4rem;">
-        <strong style="color: var(--positive);">{{ created }}</strong> transaction{{ 's' if created != 1 }} imported
-      </li>
-      <li style="margin-bottom: 0.4rem;">
-        <strong style="color: var(--accent);">{{ duplicates }}</strong> duplicate{{ 's' if duplicates != 1 }} skipped
-      </li>
-      {% if errors %}
-      <li>
-        <strong style="color: var(--negative);">{{ errors }}</strong> error{{ 's' if errors != 1 }}
-      </li>
-      {% endif %}
-    </ul>
-    <div class="actions" style="justify-content: center; margin-top: 1rem;">
-      <a href="/"><button type="button" class="btn-primary">Back to portfolio</button></a>
-      <a href="/import/pdf"><button type="button" class="btn-ghost">Import more PDFs</button></a>
     </div>
-  </div>
+  </section>
   {% endif %}
 {% endblock %}
 
@@ -357,17 +299,11 @@
     var store = new DataTransfer();
 
     function updateLabel(files) {
-      if (!files || !files.length) {
-        label.innerHTML = "";
-      } else if (files.length === 1) {
-        label.innerHTML = files[0].name;
-      } else {
-        var html = "<ul style=\"list-style:none;padding:0;margin:0;\">";
-        for (var i = 0; i < files.length; i++) {
-          html += "<li>" + files[i].name + "</li>";
-        }
-        html += "</ul>";
-        label.innerHTML = html;
+      label.replaceChildren();
+      for (var i = 0; i < files.length; i++) {
+        var line = document.createElement("div");
+        line.textContent = files[i].name;
+        label.appendChild(line);
       }
     }
 

@@ -176,7 +176,8 @@ async def import_xml_resolve_row(
     entry = import_cache.get(token)
     if entry is None:
         return HTMLResponse(
-            '<div class="error">Preview expired — please re-upload the file.</div>',
+            '<div class="ui-alert ui-alert--danger" role="alert">'
+            "Preview expired — please re-upload the file.</div>",
             status_code=410,
         )
 

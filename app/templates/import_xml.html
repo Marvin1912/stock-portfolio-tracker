@@ -1,247 +1,220 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import icon, panel_label, steps, tile %}
 
 {% block title %}Import XML — Meridian{% endblock %}
-
-{% block page_class %}main-content{% if step == "preview" %} main-content--wide{% endif %}{% endblock %}
+{% block heading %}Import XML{% endblock %}
+{% block icon %}code{% endblock %}
 {% block active_page %}import-xml{% endblock %}
 
 {% block content %}
-  <a href="/" class="back-nav">&larr; Portfolio</a>
-  <h1>Import Portfolio Performance XML</h1>
-
-  <div class="step-indicator">
-    <span class="step-item {{ 'active' if step == 'upload' else 'completed' }}">
-      <span class="step-num">1</span> Upload
-    </span>
-    <span class="step-arrow">&rarr;</span>
-    <span class="step-item {{ 'active' if step == 'preview' else ('completed' if step == 'done' else '') }}">
-      <span class="step-num">2</span> Preview
-    </span>
-    <span class="step-arrow">&rarr;</span>
-    <span class="step-item {{ 'active' if step == 'done' else '' }}">
-      <span class="step-num">3</span> Import
-    </span>
-  </div>
+  {{ steps(
+    [("upload_file", "Upload"), ("fact_check", "Preview"), ("done_all", "Import")],
+    {"upload": 1, "preview": 2, "done": 3}[step],
+  ) }}
 
   {% if step == "upload" %}
-  <div class="card">
-    <h2>Upload Portfolio Performance file</h2>
-    {% if error %}
-    <div class="error">{{ error }}</div>
-    {% endif %}
-    <p class="note">
-      Upload a Portfolio Performance XML export (<code>.xml</code>) or a zip
-      archive containing one. The preview will show all detected transactions
-      without modifying your portfolio.
-    </p>
-    <form method="post" action="/import/xml" enctype="multipart/form-data">
-      <div class="drop-zone" id="drop-zone">
-        <svg class="drop-zone-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="12" y1="18" x2="12" y2="12"/>
-          <polyline points="9 15 12 12 15 15"/>
-        </svg>
-        <p class="drop-zone-text">Drag &amp; drop your XML or zip here or <strong>click to browse</strong></p>
-        <span class="file-badge">.XML / .ZIP</span>
-        <input type="file" id="file" name="file" accept=".xml,.zip" required>
-        <p class="selected-file" id="selected-file"></p>
-      </div>
-      <button type="submit" class="btn-primary">Upload &amp; Preview</button>
-    </form>
-  </div>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">{{ panel_label("Upload Portfolio Performance file") }}</div>
+    <div class="ui-panel-body">
+      {% if error %}
+      <div class="ui-alert ui-alert--danger alert" role="alert">{{ error }}</div>
+      {% endif %}
+      <p class="lead">
+        Upload a Portfolio Performance XML export (<code>.xml</code>) or a zip
+        archive containing one. The preview will show all detected transactions
+        without modifying your portfolio.
+      </p>
+      <form method="post" action="/import/xml" enctype="multipart/form-data">
+        <div class="drop-zone" id="drop-zone">
+          {{ icon("upload_file") }}
+          <p>Drag &amp; drop your XML or zip here or <strong>click to browse</strong></p>
+          <span class="ui-badge ui-badge--amber">.XML / .ZIP</span>
+          <input type="file" id="file" name="file" accept=".xml,.zip" required>
+          <p class="selected-file" id="selected-file"></p>
+        </div>
+        <button type="submit" class="ui-btn ui-btn--amber">{{ icon("upload") }}Upload &amp; Preview</button>
+      </form>
+    </div>
+  </section>
 
-  <div class="card" style="border-color: var(--danger); margin-top: 1.25rem;">
-    <h2 style="color: var(--danger);">Danger zone</h2>
-    <p class="note">
-      Deletes every transaction that was imported from XML, plus any stocks
-      that no longer have transactions after the cleanup. Manual and PDF
-      transactions are untouched.
-    </p>
-    <button
-      type="button"
-      class="btn-ghost"
-      hx-post="/admin/clear-xml-import"
-      hx-target="#clear-xml-result"
-      hx-swap="innerHTML"
-      hx-confirm="Delete all XML-imported transactions and their orphan stocks? This cannot be undone.">
-      Clear XML-imported data
-    </button>
-    <div id="clear-xml-result"></div>
-  </div>
+  <section class="ui-panel ui-panel--rose">
+    <div class="ui-panel-head">{{ panel_label("Danger zone") }}</div>
+    <div class="ui-panel-body">
+      <p class="lead">
+        Deletes every transaction that was imported from XML, plus any stocks
+        that no longer have transactions after the cleanup. Manual and PDF
+        transactions are untouched.
+      </p>
+      <button
+        type="button"
+        class="ui-btn ui-btn--rose"
+        hx-post="/admin/clear-xml-import"
+        hx-target="#clear-xml-result"
+        hx-swap="innerHTML"
+        hx-confirm="Delete all XML-imported transactions and their orphan stocks? This cannot be undone.">
+        {{ icon("delete") }}Clear XML-imported data
+      </button>
+      <div id="clear-xml-result" class="field__hint" role="status"></div>
+    </div>
+  </section>
 
   {% elif step == "preview" %}
-  <div class="summary-card anim-fade-slide-down">
-    <h2>File summary</h2>
-    <div class="summary-grid">
-      <div class="summary-item">
-        <span class="summary-label">File</span>
-        <span class="summary-value" style="font-size: 0.9rem; word-break: break-all;">{{ filename or "—" }}</span>
-      </div>
-      <div class="summary-item">
-        <span class="summary-label">Version</span>
-        <span class="summary-value">{{ result.version or "—" }}</span>
-      </div>
-      <div class="summary-item">
-        <span class="summary-label">Base currency</span>
-        <span class="summary-value">{{ result.base_currency or "—" }}</span>
-      </div>
-      <div class="summary-item">
-        <span class="summary-label">Securities</span>
-        <span class="summary-value">{{ result.unique_securities | length }}</span>
-      </div>
-      <div class="summary-item">
-        <span class="summary-label">Transactions</span>
-        <span class="summary-value">{{ result.total_count }}</span>
-      </div>
-      {% if result.date_range %}
-      <div class="summary-item">
-        <span class="summary-label">Date range</span>
-        <span class="summary-value" style="font-size: 0.9rem;">
-          {{ result.date_range[0].strftime("%Y-%m-%d") }} &rarr; {{ result.date_range[1].strftime("%Y-%m-%d") }}
-        </span>
-      </div>
-      {% endif %}
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">
+      {{ panel_label("File summary") }}
+      <span class="ui-badge ui-badge--amber">{{ filename or "—" }}</span>
     </div>
-
+    <div class="ui-panel-body">
+      <div class="tiles">
+        {{ tile("Version", result.version or "—") }}
+        {{ tile("Base currency", result.base_currency or "—") }}
+        {{ tile("Securities", result.unique_securities | length, "blue") }}
+        {{ tile("Transactions", result.total_count, "amber") }}
+        {% if result.date_range %}
+        {{ tile("First transaction", result.date_range[0].strftime("%Y-%m-%d")) }}
+        {{ tile("Last transaction", result.date_range[1].strftime("%Y-%m-%d")) }}
+        {% endif %}
+    </div>
     {% if result.type_breakdown %}
-    <div style="margin-top: 1.25rem; display: flex; flex-wrap: wrap; gap: 0.5rem;">
+    <div class="badges actions--spaced">
       {% for bucket in result.type_breakdown %}
-      <span class="file-badge">{{ bucket.type }} &middot; {{ bucket.count }}</span>
+      <span class="ui-badge">{{ bucket.type }} &middot; {{ bucket.count }}</span>
       {% endfor %}
     </div>
     {% endif %}
-  </div>
+    </div>
+  </section>
 
   {% if result.warnings %}
-  <div class="card anim-fade-slide-down" style="border-color: var(--danger);">
-    <h2 style="color: var(--danger);">Warnings</h2>
-    <ul style="margin-left: 1.2rem; color: var(--muted); font-size: 0.85rem;">
-      {% for w in result.warnings %}
-      <li>{{ w }}</li>
-      {% endfor %}
-    </ul>
-  </div>
+  <section class="ui-panel ui-panel--rose">
+    <div class="ui-panel-head">{{ panel_label("Warnings") }}</div>
+    <div class="ui-panel-body">
+      <ul class="lead bullets">
+        {% for w in result.warnings %}
+        <li>{{ w }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
   {% endif %}
 
   {% if error %}
-  <div class="card anim-fade-slide-down" style="border-color: var(--danger);">
-    <div class="error">{{ error }}</div>
-  </div>
+  <div class="ui-alert ui-alert--danger" role="alert">{{ error }}</div>
   {% endif %}
 
-  <div class="card anim-fade-slide-up">
-    <h2>Securities ({{ securities | length }})</h2>
-    <p class="note">
-      Each security in the XML is checked against Yahoo Finance. Rows marked
-      <strong>Needs ticker</strong> require a manual ticker before you can
-      confirm the import (e.g. Tradegate <code>.TG</code> tickers should be
-      replaced with their <code>.DE</code> equivalent; bare crypto symbols
-      need a quote pair like <code>DOGE-EUR</code>).
-    </p>
-    <div style="overflow-x: auto;">
-      <table class="table-striped" id="sec-table">
-        <thead>
-          <tr>
-            <th style="width: 9rem;">Status</th>
-            <th>Original (from XML)</th>
-            <th>Resolved ticker</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for resolution in securities %}
-            {% include "partials/security_row.html" %}
-          {% endfor %}
-        </tbody>
-      </table>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head"><h2 class="ui-panel-label"><span class="ui-panel-dot"></span>Securities ({{ securities | length }})</h2></div>
+    <div class="ui-panel-body">
+      <p class="lead">
+        Each security in the XML is checked against Yahoo Finance. Rows marked
+        <strong>Needs ticker</strong> require a manual ticker before you can
+        confirm the import (e.g. Tradegate <code>.TG</code> tickers should be
+        replaced with their <code>.DE</code> equivalent; bare crypto symbols
+        need a quote pair like <code>DOGE-EUR</code>).
+      </p>
+      <div class="table-container table-container--flush">
+        <table class="ui-table" id="sec-table">
+          <thead>
+            <tr>
+              <th class="ui-table-head">Status</th>
+              <th class="ui-table-head">Original (from XML)</th>
+              <th class="ui-table-head">Resolved ticker</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for resolution in securities %}
+              {% include "partials/security_row.html" %}
+            {% endfor %}
+          </tbody>
+        </table>
     </div>
-  </div>
+    </div>
+  </section>
 
-  <div class="card anim-fade-slide-up">
-    <h2>Transactions ({{ result.total_count }})</h2>
-    {% if result.transactions %}
-    <div class="filter-bar">
-      <input
-        type="search"
-        class="filter-search"
-        id="tx-search"
-        placeholder="Search date, security, currency, note…"
-        autocomplete="off">
-      <select class="filter-type" id="tx-type-filter">
-        <option value="">All types</option>
-        {% for bucket in result.type_breakdown %}
-        <option value="{{ bucket.type }}">{{ bucket.type }} ({{ bucket.count }})</option>
-        {% endfor %}
-      </select>
-      <button type="button" class="btn-ghost" id="tx-filter-reset">Reset</button>
-      <span class="filter-count" id="tx-filter-count">{{ result.transactions | length }} of {{ result.transactions | length }}</span>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head"><h2 class="ui-panel-label"><span class="ui-panel-dot"></span>Transactions ({{ result.total_count }})</h2></div>
+    <div class="ui-panel-body">
+      {% if result.transactions %}
+      <div class="filter-bar">
+        <input
+          type="search"
+          class="ui-input ui-input--amber filter-search"
+          id="tx-search"
+          aria-label="Search transactions"
+          placeholder="Search date, security, currency, note…"
+          autocomplete="off">
+        <select class="ui-input ui-input--amber filter-type" id="tx-type-filter" aria-label="Type">
+          <option value="">All types</option>
+          {% for bucket in result.type_breakdown %}
+          <option value="{{ bucket.type }}">{{ bucket.type }} ({{ bucket.count }})</option>
+          {% endfor %}
+        </select>
+        <button type="button" class="ui-btn" id="tx-filter-reset">Reset</button>
+        <span class="filter-count" id="tx-filter-count">{{ result.transactions | length }} of {{ result.transactions | length }}</span>
     </div>
-    <div style="overflow-x: auto;">
-      <table class="table-striped" id="tx-table">
+    <div class="table-container table-container--flush">
+      <table class="ui-table" id="tx-table">
         <thead>
           <tr>
-            <th>Date</th>
-            <th>Type</th>
-            <th>Security</th>
-            <th class="number">Shares</th>
-            <th class="number">Amount</th>
-            <th>Currency</th>
-            <th class="number">Fees</th>
-            <th class="number">Taxes</th>
-            <th>Note</th>
+            <th class="ui-table-head">Date</th>
+            <th class="ui-table-head">Type</th>
+            <th class="ui-table-head">Security</th>
+            <th class="ui-table-head col-num">Shares</th>
+            <th class="ui-table-head col-num">Amount</th>
+            <th class="ui-table-head">Currency</th>
+            <th class="ui-table-head col-num">Fees</th>
+            <th class="ui-table-head col-num">Taxes</th>
+            <th class="ui-table-head">Note</th>
           </tr>
         </thead>
         <tbody>
           {% for tx in result.transactions %}
           {% set search_blob %}{{ tx.date.strftime("%Y-%m-%d") }} {{ tx.type }} {{ tx.security.display if tx.security else "" }} {{ tx.currency }} {{ tx.note or "" }}{% endset %}
-          <tr data-type="{{ tx.type }}" data-search="{{ search_blob | lower }}">
-            <td class="text-mono">{{ tx.date.strftime("%Y-%m-%d") }}</td>
-            <td class="text-mono">{{ tx.type }}</td>
-            <td>{{ tx.security.display if tx.security else "—" }}</td>
-            <td class="number">{{ "%.4f"|format(tx.shares) if tx.shares else "—" }}</td>
-            <td class="number">{{ "%.2f"|format(tx.amount) }}</td>
-            <td class="text-mono">{{ tx.currency }}</td>
-            <td class="number">{% if tx.fees %}{{ "%.2f"|format(tx.fees) }}{% else %}<span class="na">—</span>{% endif %}</td>
-            <td class="number">{% if tx.taxes %}{{ "%.2f"|format(tx.taxes) }}{% else %}<span class="na">—</span>{% endif %}</td>
-            <td style="color: var(--muted); font-size: 0.85rem;">{{ tx.note or "" }}</td>
+          <tr class="ui-table-row" data-type="{{ tx.type }}" data-search="{{ search_blob | lower }}">
+            <td class="ui-table-cell col-date">{{ tx.date.strftime("%Y-%m-%d") }}</td>
+            <td class="ui-table-cell">{{ tx.type }}</td>
+            <td class="ui-table-cell">{{ tx.security.display if tx.security else "—" }}</td>
+            <td class="ui-table-cell col-num">{{ "%.4f"|format(tx.shares) if tx.shares else "—" }}</td>
+            <td class="ui-table-cell col-num">{{ "%.2f"|format(tx.amount) }}</td>
+            <td class="ui-table-cell">{{ tx.currency }}</td>
+            <td class="ui-table-cell col-num">{% if tx.fees %}{{ "%.2f"|format(tx.fees) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td class="ui-table-cell col-num">{% if tx.taxes %}{{ "%.2f"|format(tx.taxes) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+            <td class="ui-table-cell muted">{{ tx.note or "" }}</td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
     {% else %}
-    <p class="note">No transactions were found in the uploaded file.</p>
+    <p class="lead">No transactions were found in the uploaded file.</p>
     {% endif %}
 
-    <div class="actions" style="margin-top: 1.25rem;">
-      <a href="/import/xml"><button type="button" class="btn-ghost">Upload another file</button></a>
+    <p class="lead actions--spaced">
+      Click <strong>Confirm Import</strong> to persist these transactions.
+      Duplicates (by UUID) are skipped automatically.
+    </p>
+    {% include "partials/confirm_button.html" %}
     </div>
-
-    <div style="margin-top: 1.25rem; padding: 1rem; border-top: 1px solid var(--border);">
-      <p class="note" style="margin-bottom: 0.5rem;">
-        Click <strong>Confirm Import</strong> to persist these transactions.
-        Duplicates (by UUID) are skipped automatically.
-      </p>
-      {% include "partials/confirm_button.html" %}
-    </div>
-  </div>
+  </section>
 
   {% elif step == "done" %}
-  <div class="card anim-fade-slide-down">
-    <h2>Import complete</h2>
-    <p class="note">
-      Imported transactions from <strong>{{ filename or "the uploaded file" }}</strong>.
-    </p>
-    <ul style="margin-left: 1.2rem;">
-      <li><strong>{{ summary.created }}</strong> new transaction(s) inserted</li>
-      <li><strong>{{ summary.skipped_existing }}</strong> already existed (skipped)</li>
-      <li><strong>{{ summary.skipped_unsupported }}</strong> unsupported type or missing security (skipped)</li>
-    </ul>
-    <div class="actions" style="margin-top: 1.25rem;">
-      <a href="/import/xml"><button type="button" class="btn-ghost">Import another file</button></a>
-      <a href="/"><button type="button" class="btn-primary">Back to portfolio</button></a>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">{{ panel_label("Import complete") }}</div>
+    <div class="ui-panel-body">
+      <p class="lead">
+        Imported transactions from <strong>{{ filename or "the uploaded file" }}</strong>.
+      </p>
+      <ul class="lead bullets">
+        <li><strong>{{ summary.created }}</strong> new transaction(s) inserted</li>
+        <li><strong>{{ summary.skipped_existing }}</strong> already existed (skipped)</li>
+        <li><strong>{{ summary.skipped_unsupported }}</strong> unsupported type or missing security (skipped)</li>
+      </ul>
+      <div class="actions actions--spaced">
+        <a class="ui-btn" href="/import/xml">Import another file</a>
+        <a class="ui-btn ui-btn--amber" href="/">Back to portfolio</a>
     </div>
-  </div>
+    </div>
+  </section>
   {% endif %}
 {% endblock %}
 

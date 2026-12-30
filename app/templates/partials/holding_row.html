@@ -1,32 +1,36 @@
-<tr id="holding-row-{{ holding.id }}">
-  <td>
-    <a href="/stocks/{{ holding.ticker }}" style="text-decoration: none;">
-      <span class="holding-ticker">{{ holding.ticker }}</span>
-      {% if holding.asset_type == "CRYPTO" %}
-      <span class="asset-badge asset-badge-crypto">Crypto</span>
-      {% endif %}
-      <span class="holding-name">{{ holding.name }}</span>
+{% from "partials/macros.html" import quantity %}
+{# `oob` marks a row which a form elsewhere on the page has changed #}
+<tr id="holding-row-{{ holding.id }}" class="ui-table-row{% if oob %} anim-flash{% endif %}"{% if oob == "replace" %} hx-swap-oob="true"{% endif %}>
+  <td class="ui-table-cell">
+    <a class="security" href="/stocks/{{ holding.ticker }}">
+      <span class="security__ticker">{{ holding.ticker }}</span>
+      {% if holding.asset_type == "CRYPTO" %}<span class="ui-badge ui-badge--orange">Crypto</span>{% endif %}
+      <span class="security__name">{{ holding.name }}</span>
     </a>
   </td>
-  <td class="number">{{ holding.quantity }}</td>
-  <td class="number">
-    {% if holding.current_value is not none %}
-      {{ "%.2f"|format(holding.current_value) }} &euro;
-    {% else %}
-      <span class="na">N/A</span>
-    {% endif %}
+  <td class="ui-table-cell col-num">{{ quantity(holding.quantity) }}</td>
+  <td class="ui-table-cell col-num">
+    {% if holding.current_value is not none %}{{ "%.2f"|format(holding.current_value) }} &euro;{% else %}<span class="muted">N/A</span>{% endif %}
   </td>
-  <td class="actions">
-    <button
-      hx-get="/htmx/holdings/{{ holding.id }}/edit-form"
-      hx-target="#holding-row-{{ holding.id }}"
-      hx-swap="outerHTML"
-      class="btn-edit">Edit</button>
-    <button
-      hx-delete="/htmx/holdings/{{ holding.id }}"
-      hx-target="#holding-row-{{ holding.id }}"
-      hx-swap="outerHTML"
-      hx-confirm="Remove {{ holding.ticker }} from your portfolio?"
-      class="btn-delete">Delete</button>
+  <td class="ui-table-cell col-actions">
+    <span class="row-actions">
+      <button
+        type="button"
+        class="ui-btn-icon"
+        aria-label="Edit {{ holding.ticker }}"
+        title="Edit"
+        hx-get="/htmx/holdings/{{ holding.id }}/edit-form"
+        hx-target="#holding-row-{{ holding.id }}"
+        hx-swap="outerHTML"><span class="material-icons" aria-hidden="true">edit</span></button>
+      <button
+        type="button"
+        class="ui-btn-icon ui-btn--rose"
+        aria-label="Delete {{ holding.ticker }}"
+        title="Delete"
+        hx-delete="/htmx/holdings/{{ holding.id }}"
+        hx-target="#holding-row-{{ holding.id }}"
+        hx-swap="outerHTML"
+        hx-confirm="Remove {{ holding.ticker }} from your portfolio?"><span class="material-icons" aria-hidden="true">delete</span></button>
+    </span>
   </td>
 </tr>

@@ -40,7 +40,7 @@ async def clear_xml_import(db: AsyncSession = _DB) -> HTMLResponse:
     """Delete every transaction imported from XML, plus any orphaned stocks."""
     summary = await clear_xml_imports(db)
     return HTMLResponse(
-        f'<div class="ticker-hint positive" style="margin-top: 0.75rem;">'
+        f'<div class="ticker-hint positive">'
         f'<span class="ticker-hint-dot"></span> '
         f"Cleared {summary.deleted_transactions} XML transaction(s) and "
         f"{summary.deleted_stocks} orphaned stock(s)."
