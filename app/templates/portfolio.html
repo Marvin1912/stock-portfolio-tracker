@@ -148,12 +148,10 @@
     });
     fig.layout.margin = { t: 16, b: 16, l: 16, r: 16 };
     fig.layout.legend = { font: { color: "#7a93b0" }, y: 0.5 };
-    if (narrow) {
-      // Legend below the ring, and no labels around it: small slices have no room for them
-      Object.assign(fig.layout.legend, { orientation: "h", y: -0.05 });
-      fig.data[0].textposition = "inside";
-      fig.layout.uniformtext = { minsize: 9, mode: "hide" };
-    }
+    if (narrow) Object.assign(fig.layout.legend, { orientation: "h", y: -0.05 });
+    // Labels around the ring would take the space of the legend, so small slices have none
+    fig.data[0].textposition = "inside";
+    fig.layout.uniformtext = { minsize: 9, mode: "hide" };
   });
 </script>
 {% endif %}

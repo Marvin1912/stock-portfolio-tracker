@@ -32,7 +32,9 @@ STOCKS = [
     ("LOSS.DE", "Verlust & Söhne SE", "EUR", "STOCK", "60", 40, -0.3),
     # Many small positions, for the colours and the legend of the allocation chart
     *((f"SMALL{i:02}.DE", f"Small Position {i} AG", "EUR", "STOCK", "10", 20 + 5 * i, 0.04)
-      for i in range(1, 12)),
+      for i in range(1, 5)),
+    # Far below 1 %, whose labels Plotly would put around the ring
+    *((f"DUST{i}.DE", f"Dust {i} AG", "EUR", "STOCK", "1", 6 * i, 0.04) for i in range(1, 8)),
     # Tracked without a price: shows N/A
     ("NOPRICE", "Unpriced Holdings Ltd", "USD", "STOCK", "7", None, 0),
     # Tracked but not held: can be added in the UI without asking Yahoo
