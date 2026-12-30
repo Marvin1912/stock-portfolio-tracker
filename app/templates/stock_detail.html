@@ -1,299 +1,81 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import icon, panel_label, quantity, tile %}
 
 {% block title %}{{ stock.ticker }} — Meridian{% endblock %}
+{% block heading %}{{ stock.ticker }}{% endblock %}
+{% block icon %}show_chart{% endblock %}
 {% block active_page %}portfolio{% endblock %}
 
 {% block extra_head %}
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
-<style>
-  /* ── Instrument header ───────────────────────────────────────── */
-  .instrument-header { margin-bottom: 2rem; }
-  .instrument-ticker {
-    font-family: var(--font-display);
-    font-size: 3.5rem;
-    font-weight: 600;
-    color: var(--text);
-    letter-spacing: 0.01em;
-    line-height: 1;
-    margin-bottom: 0.3rem;
-  }
-  .instrument-name {
-    font-family: var(--font-ui);
-    font-size: 1rem;
-    font-weight: 400;
-    color: var(--muted);
-    margin-bottom: 1rem;
-  }
-  .instrument-sep {
-    height: 1px;
-    background: linear-gradient(to right, var(--accent), transparent);
-    border: none;
-    margin: 0;
-    opacity: 0.45;
-  }
-
-  /* ── Stats strip ─────────────────────────────────────────────── */
-  .stats-strip {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1rem;
-    margin-bottom: 2rem;
-  }
-  .stat-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 1rem 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-  .stat-label {
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    color: var(--muted);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-  }
-  .stat-value {
-    font-family: var(--font-mono);
-    font-size: 1.35rem;
-    font-weight: 600;
-    color: var(--text);
-    line-height: 1.1;
-  }
-  .stat-value.na {
-    color: var(--muted);
-    font-weight: 400;
-  }
-
-  /* ── Chart card ──────────────────────────────────────────────── */
-  .chart-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 1.5rem;
-    margin-bottom: 1.5rem;
-  }
-  .chart-card-title {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin-bottom: 1rem;
-  }
-
-  /* ── Transactions list ───────────────────────────────────────── */
-  .tx-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .tx-row {
-    display: grid;
-    grid-template-columns: 6.5rem 7.5rem 1fr auto;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.85rem 0.25rem;
-    border-bottom: 1px solid var(--border);
-  }
-  .tx-row:last-child { border-bottom: none; }
-  .tx-date {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    color: var(--muted);
-  }
-  .tx-type {
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    justify-self: start;
-    white-space: nowrap;
-  }
-  .tx-type.buy        { color: #6FB07F; border-color: rgba(111, 176, 127, 0.4); }
-  .tx-type.sell       { color: #C77B6B; border-color: rgba(199, 123, 107, 0.4); }
-  .tx-type.dividend   { color: var(--accent); border-color: rgba(212, 146, 74, 0.4); }
-  .tx-meta {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    color: var(--muted);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tx-amount {
-    font-family: var(--font-mono);
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--text);
-    text-align: right;
-    white-space: nowrap;
-  }
-  .tx-amount small { font-size: 0.7em; color: var(--muted); font-weight: 400; }
-
-  @media (max-width: 600px) {
-    .tx-row { grid-template-columns: 1fr auto; row-gap: 0.4rem; }
-    .tx-meta { grid-column: 1 / -1; }
-  }
-
-  /* ── No-data state ───────────────────────────────────────────── */
-  .no-data-state {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    padding: 3rem 2rem;
-    color: var(--muted);
-  }
-  .no-data-icon { opacity: 0.25; }
-  .no-data-text {
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    font-style: italic;
-    color: var(--muted);
-  }
-
-  @media (max-width: 600px) {
-    .stats-strip { grid-template-columns: 1fr; }
-    .instrument-ticker { font-size: 2.5rem; }
-  }
-</style>
+<script src="/static/charts.js"></script>
 {% endblock %}
 
 {% block content %}
 
-  <a href="/" class="back-nav">&larr; Portfolio</a>
+  <div class="actions"><a class="ui-btn" href="/">{{ icon("arrow_back") }}Portfolio</a></div>
 
-  <div class="instrument-header">
-    <div class="instrument-ticker">{{ stock.ticker }}</div>
-    <div class="instrument-name">{{ stock.name }}</div>
-    <hr class="instrument-sep">
-  </div>
-
-  <div class="stats-strip">
-    <div class="stat-card anim-fade-slide-up" style="animation-delay: 0ms">
-      <span class="stat-label">Quantity</span>
-      <span class="stat-value{% if stock.quantity is none %} na{% endif %}">
-        {% if stock.quantity is not none %}{{ stock.quantity }}{% else %}—{% endif %}
-      </span>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">{{ panel_label(stock.name) }}</div>
+    <div class="ui-panel-body tiles">
+      {{ tile("Quantity", quantity(stock.quantity) if stock.quantity is not none else "—", "violet") }}
+      {{ tile("Current Price", "%.2f EUR"|format(stock.current_price) if stock.current_price is not none else "—", "blue") }}
+      {{ tile("Current Value", "%.2f EUR"|format(stock.current_value) if stock.current_value is not none else "—", "amber") }}
     </div>
-    <div class="stat-card anim-fade-slide-up" style="animation-delay: 80ms">
-      <span class="stat-label">Current Price</span>
-      <span class="stat-value{% if stock.current_price is none %} na{% endif %}">
-        {% if stock.current_price is not none %}
-          {{ "%.2f"|format(stock.current_price) }} <small style="font-size:0.7em;color:var(--muted);">EUR</small>
-        {% else %}—{% endif %}
-      </span>
-    </div>
-    <div class="stat-card anim-fade-slide-up" style="animation-delay: 160ms">
-      <span class="stat-label">Current Value</span>
-      <span class="stat-value{% if stock.current_value is none %} na{% endif %}">
-        {% if stock.current_value is not none %}
-          {{ "%.2f"|format(stock.current_value) }} <small style="font-size:0.7em;color:var(--muted);">EUR</small>
-        {% else %}—{% endif %}
-      </span>
-    </div>
-  </div>
+  </section>
 
-  <div class="chart-card anim-fade-in" style="animation-delay: 200ms">
-    <div class="chart-card-title">Price History &middot; 1Y</div>
-    <div id="price-history-chart" style="height: 300px;"></div>
-  </div>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">{{ panel_label("Price History · 1Y") }}</div>
+    <div class="ui-panel-body"><div id="price-history-chart" class="chart"></div></div>
+  </section>
 
-  <div class="chart-card anim-fade-in" style="animation-delay: 280ms">
-    <div class="chart-card-title">Transactions</div>
+  <section class="ui-panel ui-panel--amber">
+    <div class="ui-panel-head">
+      {{ panel_label("Transactions") }}
+      {% if transactions %}<span class="ui-badge ui-badge--amber">{{ transactions | length }}</span>{% endif %}
+    </div>
     {% if transactions %}
-      <ul class="tx-list">
-        {% for tx in transactions %}
-          <li class="tx-row">
-            <span class="tx-date">{{ tx.date.strftime("%Y-%m-%d") }}</span>
-            <span class="tx-type {{ tx.type|lower }}">{{ tx.type }}</span>
-            <span class="tx-meta">
+    <div class="table-container">
+      <table class="ui-table">
+        <thead>
+          <tr>
+            <th class="ui-table-head" scope="col">Date</th>
+            <th class="ui-table-head" scope="col">Type</th>
+            <th class="ui-table-head" scope="col">Details</th>
+            <th class="ui-table-head col-num" scope="col">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in transactions %}
+          <tr class="ui-table-row">
+            <td class="ui-table-cell col-date">{{ tx.date.strftime("%Y-%m-%d") }}</td>
+            <td class="ui-table-cell"><span class="ui-badge ui-badge--{{ {'BUY': 'green', 'SELL': 'rose', 'DIVIDEND': 'amber'}.get(tx.type, 'blue') }}">{{ tx.type }}</span></td>
+            <td class="ui-table-cell muted">
               {% if tx.shares %}{{ "%g"|format(tx.shares) }} sh{% endif %}
               {%- if tx.fee %} &middot; fee {{ "%.2f"|format(tx.fee) }}{% endif %}
               {%- if tx.tax %} &middot; tax {{ "%.2f"|format(tx.tax) }}{% endif %}
               {%- if tx.note %} &middot; {{ tx.note }}{% endif %}
-            </span>
-            <span class="tx-amount">
-              {{ "%.2f"|format(tx.amount) }} <small>{{ tx.currency }}</small>
-            </span>
-          </li>
-        {% endfor %}
-      </ul>
+            </td>
+            <td class="ui-table-cell col-num">{{ "%.2f"|format(tx.amount) }} <span class="muted">{{ tx.currency }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-      <div class="no-data-state">
-        <span class="no-data-text">// no transactions recorded for this instrument</span>
-      </div>
+    <div class="ui-empty" role="status">
+      {{ icon("receipt_long") }}
+      <p>No transactions recorded for this instrument</p>
+    </div>
     {% endif %}
-  </div>
+  </section>
 
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-  (async () => {
-    const resp = await fetch('/api/v1/stocks/{{ stock.ticker }}/chart/price-history');
-    const fig = await resp.json();
-    const container = document.getElementById('price-history-chart');
-
-    if (fig && fig.data && fig.data.length) {
-      const trace = Object.assign({}, fig.data[0], {
-        line: { color: '#D4924A', width: 2 },
-        fill: 'tozeroy',
-        fillcolor: 'rgba(212, 146, 74, 0.07)',
-        mode: 'lines',
-      });
-      const layout = {
-        paper_bgcolor: '#141210',
-        plot_bgcolor:  '#141210',
-        margin: { t: 10, b: 40, l: 60, r: 10 },
-        font: { color: '#8A8178', family: "'JetBrains Mono', monospace", size: 11 },
-        xaxis: {
-          showgrid: false,
-          zeroline: false,
-          tickcolor: '#2C2825',
-          linecolor: '#2C2825',
-          tickfont: { color: '#8A8178' },
-        },
-        yaxis: {
-          showgrid: true,
-          gridcolor: '#2C2825',
-          zeroline: false,
-          tickformat: ',.2f',
-          tickfont: { color: '#8A8178' },
-        },
-        hovermode: 'x unified',
-        hoverlabel: {
-          bgcolor: '#0A0908',
-          bordercolor: '#2C2825',
-          font: { color: '#F2EDE4', family: "'JetBrains Mono', monospace" },
-        },
-      };
-      Plotly.newPlot(container, [trace], layout, { responsive: true, displayModeBar: false });
-    } else {
-      container.innerHTML = `
-        <div class="no-data-state">
-          <svg class="no-data-icon" width="48" height="48" viewBox="0 0 48 48" fill="none">
-            <rect x="4" y="32" width="8" height="12" rx="1" fill="#8A8178"/>
-            <rect x="16" y="22" width="8" height="22" rx="1" fill="#8A8178"/>
-            <rect x="28" y="14" width="8" height="30" rx="1" fill="#8A8178"/>
-            <rect x="40" y="8" width="4" height="36" rx="1" fill="#8A8178"/>
-            <line x1="4" y1="36" x2="44" y2="36" stroke="#2C2825" stroke-width="1"/>
-          </svg>
-          <span class="no-data-text">// no price history available &mdash; data is refreshed daily</span>
-        </div>`;
-    }
-  })();
+  drawChart("price-history-chart", "/api/v1/stocks/{{ stock.ticker }}/chart/price-history",
+    function (fig) { restyleLine(fig); },
+    "No price history available — data is refreshed daily");
 </script>
 {% endblock %}

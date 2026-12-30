@@ -1,15 +1,14 @@
-<div id="add-holding-form" class="add-form-container">
-  <h2>Add Holding</h2>
+{% from "partials/macros.html" import panel_label %}
+<section id="add-holding-form" class="ui-panel ui-panel--amber">
+  <div class="ui-panel-head">{{ panel_label("Add Holding") }}</div>
   <form
+    class="ui-panel-body"
     hx-post="/htmx/holdings"
-    hx-target="#add-form-slot"
-    hx-swap="innerHTML">
-    {% if error %}
-    <div class="form-error">{{ error }}</div>
-    {% endif %}
-    <div class="form-row">
-      <label for="ticker">Ticker</label>
-      <div class="input-group">
+    hx-target="#add-form-slot">
+    {% if error %}<div class="ui-alert ui-alert--danger alert" role="alert">{{ error }}</div>{% endif %}
+    <div class="form-grid">
+      <div class="field">
+        <label class="ui-input-label" for="ticker">Ticker</label>
         <input
           type="text"
           id="ticker"
@@ -17,22 +16,17 @@
           value="{{ ticker or '' }}"
           placeholder="e.g. AAPL"
           autocomplete="off"
-          class="input-mono input-glow"
-          oninput="toggleWknTicker(this, 'wkn', 'ticker-hint', 'wkn-hint')"
+          class="ui-input ui-input--amber"
+          oninput="toggleWknTicker(this, 'wkn', 'wkn-hint')"
           hx-get="/htmx/validate-ticker"
           hx-trigger="input changed delay:600ms"
           hx-include="[name='ticker']"
-          hx-target="#ticker-hint"
-          hx-swap="innerHTML">
-        <span id="ticker-hint"></span>
+          hx-target="#ticker-hint">
+        <div id="ticker-hint" class="field__hint"></div>
       </div>
-    </div>
-    <div class="form-or-divider">
-      <span class="or-label">OR</span>
-    </div>
-    <div class="form-row">
-      <label for="wkn">WKN</label>
-      <div class="input-group">
+      <span class="field--or">or</span>
+      <div class="field">
+        <label class="ui-input-label" for="wkn">WKN</label>
         <input
           type="text"
           id="wkn"
@@ -40,46 +34,37 @@
           value="{{ wkn or '' }}"
           placeholder="e.g. 840400"
           autocomplete="off"
-          class="input-mono input-glow"
-          oninput="toggleWknTicker(this, 'ticker', 'wkn-hint', 'ticker-hint')"
+          class="ui-input ui-input--amber"
+          oninput="toggleWknTicker(this, 'ticker', 'ticker-hint')"
           hx-get="/htmx/validate-wkn"
           hx-trigger="input changed delay:600ms"
           hx-include="[name='wkn']"
-          hx-target="#wkn-hint"
-          hx-swap="innerHTML">
-        <span id="wkn-hint"></span>
+          hx-target="#wkn-hint">
+        <div id="wkn-hint" class="field__hint"></div>
+      </div>
+      <div class="field">
+        <label class="ui-input-label" for="quantity">Quantity</label>
+        <input
+          type="number"
+          id="quantity"
+          name="quantity"
+          value="{{ quantity or '' }}"
+          min="0.00000001"
+          step="any"
+          placeholder="e.g. 10"
+          required
+          class="ui-input ui-input--amber">
+      </div>
+      <div class="actions">
+        <button type="submit" class="ui-btn ui-btn--amber">Add</button>
+        <button type="button" class="ui-btn" onclick="document.getElementById('add-form-slot').replaceChildren()">Cancel</button>
       </div>
     </div>
-    <div class="form-row">
-      <label for="quantity">Quantity</label>
-      <input
-        type="number"
-        id="quantity"
-        name="quantity"
-        value="{{ quantity or '' }}"
-        min="0.00000001"
-        step="any"
-        placeholder="e.g. 10"
-        required
-        class="input-mono input-glow">
-    </div>
-    <div class="form-actions">
-      <button type="submit" class="btn-primary">Add</button>
-      <button
-        type="button"
-        onclick="var s=document.getElementById('add-form-slot'); s.classList.remove('open'); setTimeout(function(){s.innerHTML='';},300)"
-        class="btn-ghost">Cancel</button>
-    </div>
   </form>
-</div>
-<script>
-  function toggleWknTicker(activeInput, otherId, activeHintId, otherHintId) {
-    var other = document.getElementById(otherId);
-    if (activeInput.value) {
-      other.disabled = true;
-    } else {
-      other.disabled = false;
-      document.getElementById(otherHintId).innerHTML = '';
+  <script>
+    function toggleWknTicker(activeInput, otherId, otherHintId) {
+      document.getElementById(otherId).disabled = activeInput.value !== "";
+      if (!activeInput.value) document.getElementById(otherHintId).innerHTML = "";
     }
-  }
-</script>
+  </script>
+</section>

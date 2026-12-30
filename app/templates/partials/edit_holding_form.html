@@ -1,34 +1,33 @@
-<tr id="holding-row-{{ holding.id }}" class="editing">
-  <td>
-    <span class="holding-ticker">{{ holding.ticker }}</span>
-    <span class="holding-name">{{ holding.name }}</span>
+{% from "partials/macros.html" import quantity %}
+<tr id="holding-row-{{ holding.id }}" class="ui-table-row">
+  <td class="ui-table-cell">
+    <span class="security__ticker">{{ holding.ticker }}</span>
+    <span class="security__name">{{ holding.name }}</span>
   </td>
-  <td class="number" colspan="2">
+  <td class="ui-table-cell" colspan="3">
     <form
+      class="inline-form"
       hx-put="/htmx/holdings/{{ holding.id }}"
       hx-target="#holding-row-{{ holding.id }}"
-      hx-swap="outerHTML"
-      class="inline-form">
-      {% if error %}
-      <span class="form-error">{{ error }}</span>
-      {% endif %}
+      hx-swap="outerHTML">
+      {% if error %}<span class="negative" role="alert">{{ error }}</span>{% endif %}
       <input
         type="number"
         name="quantity"
-        value="{{ holding.quantity }}"
+        value="{{ quantity(holding.quantity) }}"
         min="0.00000001"
         step="any"
         required
-        class="qty-input input-mono input-glow"
+        aria-label="Quantity"
+        class="ui-input ui-input--amber"
         autofocus>
-      <button type="submit" class="btn-primary" style="padding: 0.3rem 0.7rem; font-size: 0.85rem;">Save</button>
+      <button type="submit" class="ui-btn ui-btn--amber">Save</button>
       <button
         type="button"
+        class="ui-btn"
         hx-get="/htmx/holdings/{{ holding.id }}/row"
         hx-target="#holding-row-{{ holding.id }}"
-        hx-swap="outerHTML"
-        class="btn-ghost" style="padding: 0.3rem 0.7rem; font-size: 0.85rem;">Cancel</button>
+        hx-swap="outerHTML">Cancel</button>
     </form>
   </td>
-  <td class="actions"></td>
 </tr>

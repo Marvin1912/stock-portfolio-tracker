@@ -1,0 +1,42 @@
+{% macro icon(name) %}<span class="material-icons" aria-hidden="true">{{ name }}</span>{% endmacro %}
+
+{% macro panel_label(text, id=none) %}<h2 class="ui-panel-label"{% if id %} id="{{ id }}"{% endif %}><span class="ui-panel-dot"></span>{{ text }}</h2>{% endmacro %}
+
+{% macro tile(label, value, color="", note="", stale=false) %}
+<div class="tile{% if color %} tile--{{ color }}{% endif %}">
+  <span class="tile__value">{{ value }}</span>
+  <span class="tile__label">{{ label }}</span>
+  {% if note %}<span class="tile__note{% if stale %} tile__note--stale{% endif %}">{{ note }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro steps(labels, current) %}
+<ol class="steps" aria-label="Progress">
+  {% for icon_name, label in labels %}
+  <li class="steps__item{% if loop.index < current %} steps__item--done{% elif loop.index == current %} steps__item--active{% endif %}"
+      {% if loop.index == current %}aria-current="step"{% endif %}>
+    {{ icon("check_circle" if loop.index < current else icon_name) }}
+    <span>{{ label }}</span>
+  </li>
+  {% endfor %}
+</ol>
+{% endmacro %}
+
+{# Number of shares without the trailing zeros of the database column #}
+{% macro quantity(value) %}{{ "{:.8f}".format(value).rstrip("0").rstrip(".") }}{% endmacro %}
+
+{# Signed amount in green or rose, a dash if unknown #}
+{% macro delta(value, prefix="", suffix="", decimals=true) %}
+{%- if value is none -%}<span class="muted">—</span>
+{%- else -%}<span class="{{ 'positive' if value >= 0 else 'negative' }}">{{ "+" if value >= 0 }}{{ prefix }}{{ "%.2f"|format(value) if decimals else value }}{{ suffix }}</span>
+{%- endif -%}
+{% endmacro %}
+
+{% macro year_picker(id, years) %}
+<select id="{{ id }}" class="ui-input ui-input--amber select-sm" aria-label="Year">
+  <option value="" selected>All</option>
+  {% for y in years %}
+  <option value="{{ y }}">{{ y }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}

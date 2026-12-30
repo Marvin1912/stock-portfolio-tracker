@@ -1,0 +1,81 @@
+# Disposable stack for looking at and testing the UI, independent of docker-compose.yml.
+# Run it with ./e2e.sh. No data survives, and no production data is involved.
+name: stock-portfolio-tracker-e2e
+
+x-app: &app
+  # Built once, by the seed service
+  image: stock-portfolio-tracker-e2e-app
+  pull_policy: never
+  command: ["sh", "-c", "alembic upgrade head && exec uvicorn offline_app:app --host 0.0.0.0"]
+  volumes:
+    - ./e2e:/e2e:ro
+  environment: &app-env
+    APP_ENV: development
+    SECRET_KEY: e2e-only-secret-key-with-at-least-32-characters
+    DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/demo
+    PYTHONPATH: /app:/e2e
+    # Nothing listens there, so OpenFIGI can't be reached. offline_app.py stubs Yahoo.
+    HTTPS_PROXY: http://127.0.0.1:9
+  healthcheck:
+    test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+    interval: 2s
+    timeout: 2s
+    retries: 30
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    tmpfs: /var/lib/postgresql/data
+    volumes:
+      - ./e2e/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # TCP, because the server of the init phase only listens on the socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+  seed:
+    <<: *app
+    build: .
+    pull_policy: build
+    command: ["sh", "-c", "alembic upgrade head && python /e2e/seed.py"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Demo data: http://localhost:8010
+  app:
+    <<: *app
+    ports:
+      - "127.0.0.1:8010:8000"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  # Empty database: http://localhost:8011
+  app-empty:
+    <<: *app
+    environment:
+      <<: *app-env
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/empty
+    ports:
+      - "127.0.0.1:8011:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  browser:
+    build: ./e2e
+    profiles: [test]
+    environment:
+      DEMO_URL: http://app:8000
+      EMPTY_URL: http://app-empty:8000
+    volumes:
+      - ./e2e:/e2e
+      - ./tests/fixtures:/fixtures:ro

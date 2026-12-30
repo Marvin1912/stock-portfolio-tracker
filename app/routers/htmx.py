@@ -213,36 +213,29 @@ async def _create_or_attach_holding(
         if latest_close is not None
         else None
     )
-    row_resp = _render(
-        request,
-        "partials/holding_row.html",
-        {
-            "holding": {
-                "id": holding.id,
-                "ticker": stock.ticker,
-                "name": stock.name,
-                "asset_type": stock.asset_type,
-                "quantity": holding.quantity,
-                "current_value": current_value,
-            }
-        },
-    )
-    row_html = bytes(row_resp.body).decode()
-    # An already held stock has a row on the page, which is replaced
-    swap = "true" if held else "beforeend:#holdings-tbody"
-    oob_attr = f'class="anim-flash" hx-swap-oob="{swap}"'
-    oob_html = (
-        row_html.replace(
-            f'<tr id="holding-row-{holding.id}">',
-            f'<tr id="holding-row-{holding.id}" {oob_attr}>',
-        )
-        + "\n<script>"
-        "var s=document.getElementById('add-form-slot');"
-        "s.classList.remove('open');"
-        "setTimeout(function(){s.innerHTML='';},300);"
-        "</script>"
-    )
-    return HTMLResponse(oob_html)
+    row = bytes(
+        _render(
+            request,
+            "partials/holding_row.html",
+            {
+                "holding": {
+                    "id": holding.id,
+                    "ticker": stock.ticker,
+                    "name": stock.name,
+                    "asset_type": stock.asset_type,
+                    "quantity": holding.quantity,
+                    "current_value": current_value,
+                },
+                # An already held stock has a row on the page, which is replaced
+                "oob": "replace" if held else "append",
+            },
+        ).body
+    ).decode()
+    if not held:
+        # htmx appends the children of the element which carries the attribute
+        row = f'<tbody hx-swap-oob="beforeend:#holdings-tbody">{row}</tbody>'
+    # Nothing but the row is left for the form's slot, so the form disappears
+    return HTMLResponse(row.strip())
 
 
 # ---------------------------------------------------------------------------

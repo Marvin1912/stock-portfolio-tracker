@@ -75,5 +75,17 @@ async def test_adding_to_held_stock_replaces_its_row(
 ) -> None:
     response = await client.post("/htmx/holdings", data={"ticker": "AAPL", "quantity": "1"})
 
-    assert '<tr id="holding-row-5" class="anim-flash" hx-swap-oob="true">' in response.text
+    row = '<tr id="holding-row-5" class="ui-table-row anim-flash" hx-swap-oob="true">'
+    assert row in response.text
     assert "22.00" in response.text  # 11 shares at 2 EUR
+
+
+async def test_adding_new_stock_appends_a_whole_row(
+    client: AsyncClient, set_quantity: AsyncMock
+) -> None:
+    """htmx appends the children of the element with the attribute, so it can't be the row."""
+    with patch("app.routers.htmx.held_quantity", AsyncMock(return_value=Decimal("0"))):
+        response = await client.post("/htmx/holdings", data={"ticker": "AAPL", "quantity": "1"})
+
+    assert response.text.startswith('<tbody hx-swap-oob="beforeend:#holdings-tbody">')
+    assert '<tr id="holding-row-5" class="ui-table-row anim-flash">' in response.text

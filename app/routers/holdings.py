@@ -172,7 +172,7 @@ async def get_earnings_per_year_chart(
         earnings.append(year_end[y] - prev)
         prev = year_end[y]
 
-    colors = ["#5AB87E" if e >= 0 else "#C96B6B" for e in earnings]
+    colors = ["#22d35e" if e >= 0 else "#fb7185" for e in earnings]
 
     fig = go.Figure(
         go.Bar(

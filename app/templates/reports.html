@@ -1,122 +1,27 @@
 {% extends "base.html" %}
+{% from "partials/macros.html" import icon %}
 
 {% block title %}Reports — Meridian{% endblock %}
+{% block heading %}Reports{% endblock %}
+{% block icon %}description{% endblock %}
 {% block active_page %}reports{% endblock %}
 
-{% block extra_head %}
-<style>
-  .reports-header { margin-bottom: 2.5rem; }
-  .reports-title {
-    font-family: var(--font-display);
-    font-size: 2.8rem;
-    font-weight: 600;
-    color: var(--text);
-    line-height: 1;
-    margin-bottom: 0.5rem;
-    letter-spacing: -0.01em;
-  }
-  .reports-subtitle { color: var(--muted); font-size: 0.9rem; }
-
-  .reports-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-    gap: 1rem;
-  }
-
-  .report-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    text-decoration: none;
-    transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
-  }
-  .report-card:hover {
-    border-color: var(--accent);
-    background: rgba(212, 146, 74, 0.04);
-    transform: translateY(-2px);
-    text-decoration: none;
-    opacity: 1;
-  }
-  .report-card-year {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    color: var(--muted);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-bottom: 0.1rem;
-  }
-  .report-card-month {
-    font-family: var(--font-display);
-    font-size: 1.9rem;
-    font-weight: 600;
-    color: var(--text);
-    line-height: 1;
-    margin-bottom: 0.35rem;
-  }
-  .report-card-range {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    color: var(--muted);
-  }
-  .report-card-link {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--accent);
-    margin-top: auto;
-    padding-top: 1rem;
-    font-family: var(--font-mono);
-    letter-spacing: 0.02em;
-  }
-
-  .reports-empty {
-    text-align: center;
-    padding: 4rem 2rem;
-    border: 1px dashed var(--border);
-    border-radius: var(--radius);
-  }
-  .reports-empty-glyph {
-    font-family: var(--font-display);
-    font-size: 3rem;
-    font-style: italic;
-    color: var(--border);
-    margin-bottom: 1rem;
-    opacity: 0.6;
-  }
-  .reports-empty-title {
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 0.5rem;
-  }
-</style>
-{% endblock %}
-
 {% block content %}
-<div class="reports-header anim-fade-slide-down">
-  <div class="reports-title">Reports</div>
-  <p class="reports-subtitle">Historical portfolio performance, one month at a time.</p>
-</div>
-
 {% if months %}
-<div class="reports-grid">
+<div class="ui-grid reports">
   {% for m in months %}
-  <a href="/reports/{{ m.year }}/{{ '%02d'|format(m.month) }}" class="report-card anim-fade-in" style="animation-delay: {{ loop.index0 * 45 }}ms">
-    <div class="report-card-year">{{ m.year }}</div>
-    <div class="report-card-month">{{ m.label.split(' ')[0] }}</div>
-    <div class="report-card-range">
-      {{ m.period_start.strftime("%d %b") }} – {{ m.period_end.strftime("%d %b") }}
-    </div>
-    <div class="report-card-link">View &rarr;</div>
+  <a class="ui-navcard ui-navcard--amber" href="/reports/{{ m.year }}/{{ '%02d'|format(m.month) }}">
+    <div class="ui-navcard-mark">{{ '%02d'|format(m.month) }}</div>
+    <h2 class="ui-navcard-title">{{ m.label }}</h2>
+    <p class="ui-navcard-sub">{{ m.period_start.strftime("%d %b") }} – {{ m.period_end.strftime("%d %b") }}</p>
+    <span class="ui-navcard-arrow" aria-hidden="true">↗</span>
   </a>
   {% endfor %}
 </div>
 {% else %}
-<div class="reports-empty">
-  <div class="reports-empty-glyph">∅</div>
-  <p class="reports-empty-title">No reports yet</p>
+<div class="ui-empty" role="status">
+  {{ icon("description") }}
+  <p>No reports yet</p>
   <p>Reports appear once a full calendar month of price data has been recorded.</p>
 </div>
 {% endif %}

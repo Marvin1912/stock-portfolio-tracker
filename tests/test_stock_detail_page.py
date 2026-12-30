@@ -74,4 +74,4 @@ async def test_stock_detail_empty_transactions(
     html = response.text
 
     assert response.status_code == 200
-    assert "no transactions recorded" in html
+    assert "No transactions recorded" in html

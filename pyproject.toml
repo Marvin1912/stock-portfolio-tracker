@@ -78,6 +78,7 @@ ignore = []
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["ANN"]
+"e2e/**" = ["ANN"]
 
 # --- Mypy ---
 [tool.mypy]
