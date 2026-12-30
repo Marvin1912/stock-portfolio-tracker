@@ -92,6 +92,20 @@ def test_row_actions_fit_on_a_phone(open_page):
     assert table.evaluate("e => e.scrollWidth <= e.clientWidth")
 
 
+@pytest.mark.parametrize("width", [1280, 390], ids=["desktop", "mobile"])
+def test_allocation_shows_every_position(open_page, width):
+    page = open_page(DEMO, width=width)
+    chart = page.locator("#allocation-chart")
+
+    colors = chart.locator(".slice path.surface").evaluate_all(
+        "slices => slices.map(s => s.style.fill)"
+    )
+    assert len(colors) >= 16
+    assert len(set(colors)) == len(colors)
+    # Plotly gives the scrollbar of the legend a size only if the legend is cut off
+    assert chart.locator(".legend .scrollbar").evaluate("s => s.getBBox().height") == 0
+
+
 def test_menu_navigates_and_closes(open_page, shot):
     page = open_page(DEMO)
     menu = page.get_by_role("navigation", name="Main")

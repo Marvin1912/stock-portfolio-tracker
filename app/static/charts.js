@@ -3,7 +3,11 @@ const CHART_COLORS = {
   accent: "#fbbf24",
   positive: "#22d35e",
   negative: "#fb7185",
-  series: ["#4da6ff", "#22d35e", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf", "#f97316", "#a3e635", "#38bdf8"],
+  // The palette of ui-styles, then a lighter shade of each
+  series: [
+    "#4da6ff", "#22d35e", "#fbbf24", "#a78bfa", "#fb7185", "#2dd4bf", "#f97316", "#a3e635", "#38bdf8",
+    "#a6d2ff", "#91e9af", "#fde08f", "#d4c5fd", "#fdb8c2", "#96eadf", "#fcb98a", "#d1f39a", "#9cdefc",
+  ],
 };
 
 /**
@@ -43,6 +47,18 @@ async function drawChart(id, url, restyle, emptyText = "No data available yet") 
   };
   restyle(fig);
   await Plotly.react(element, fig.data, fig.layout, { responsive: true, displayModeBar: false });
+}
+
+/** Colours for the slices of a pie, handed out from the largest to the smallest. */
+function sliceColors(values) {
+  const colors = [];
+  values
+    .map((value, index) => ({ value, index }))
+    .sort((a, b) => b.value - a.value)
+    .forEach(({ index }, rank) => {
+      colors[index] = CHART_COLORS.series[rank % CHART_COLORS.series.length];
+    });
+  return colors;
 }
 
 function restyleLine(fig, color = CHART_COLORS.accent) {

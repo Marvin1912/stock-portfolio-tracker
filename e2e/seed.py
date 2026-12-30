@@ -30,6 +30,9 @@ STOCKS = [
     ("WRLD.DE", "World Equity Index UCITS ETF 1C Acc", "EUR", "STOCK", "120", 95, 0.12),
     ("BTC-EUR", "Bitcoin EUR", "EUR", "CRYPTO", "0.08", 48000, 0.25),
     ("LOSS.DE", "Verlust & Söhne SE", "EUR", "STOCK", "60", 40, -0.3),
+    # Many small positions, for the colours and the legend of the allocation chart
+    *((f"SMALL{i:02}.DE", f"Small Position {i} AG", "EUR", "STOCK", "10", 20 + 5 * i, 0.04)
+      for i in range(1, 12)),
     # Tracked without a price: shows N/A
     ("NOPRICE", "Unpriced Holdings Ltd", "USD", "STOCK", "7", None, 0),
     # Tracked but not held: can be added in the UI without asking Yahoo
@@ -71,7 +74,7 @@ async def main() -> None:
             db.add_all(
                 [
                     Transaction(
-                        **common, type="BUY", date=_day(DAYS - 20 - index * 15),
+                        **common, type="BUY", date=_day(DAYS - 20 - index * 9),
                         shares=shares, amount=shares * cost, fee=Decimal("9.90"),
                     ),
                     Transaction(
@@ -79,11 +82,11 @@ async def main() -> None:
                         shares=shares / 2, amount=shares / 2 * cost,
                     ),
                     Transaction(
-                        **common, type="SELL", date=_day(200 - index * 10),
+                        **common, type="SELL", date=_day(200 - index * 5),
                         shares=shares / 2, amount=shares / 2 * cost, tax=Decimal("12.34"),
                     ),
                     Transaction(
-                        **common, type="DIVIDEND", date=_day(90 - index * 5),
+                        **common, type="DIVIDEND", date=_day(90 - index * 4),
                         shares=Decimal("0"), amount=Decimal("31.50"),
                     ),
                 ]
